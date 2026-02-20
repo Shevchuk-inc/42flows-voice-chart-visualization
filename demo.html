@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Голосова Візуалізація Даних - Transformers.js</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-record {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-record:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-record.recording {
+            background: #dc3545;
+            animation: pulse 1.5s infinite;
+        }
+
+        .btn-record.recording:hover {
+            background: #c82333;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .btn-clear {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+
+        .status {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 1.1em;
+            color: #495057;
+            min-height: 30px;
+        }
+
+        .status.processing {
+            color: #007bff;
+            font-weight: 600;
+        }
+
+        .status.error {
+            color: #dc3545;
+        }
+
+        .progress-container {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .progress-container.active {
+            display: block;
+        }
+
+        .progress-label {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .progress-bar-wrapper {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.3),
+                transparent
+            );
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        .progress-info {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: #6c757d;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 1px solid #f5c6cb;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .error-message h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1em;
+        }
+
+        .error-message code {
+            background: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 1px solid #ffeaa7;
+            font-size: 0.95em;
+        }
+
+        .decision-step {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .decision-step h4 {
+            margin: 0 0 8px 0;
+            color: #667eea;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .decision-step .step-number {
+            background: #667eea;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .decision-step .description {
+            color: #495057;
+            margin: 8px 0;
+            font-size: 0.95em;
+        }
+
+        .decision-step .decision {
+            background: #e7f3ff;
+            padding: 8px 12px;
+            border-radius: 5px;
+            margin-top: 8px;
+            font-size: 0.9em;
+            color: #004085;
+            border-left: 3px solid #667eea;
+        }
+
+        .decision-step.selected {
+            border-left-color: #28a745;
+            background: #f0fff4;
+        }
+
+        .decision-step.selected .step-number {
+            background: #28a745;
+        }
+
+        .transcript {
+            padding: 30px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .transcript h2 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .transcript-text {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            min-height: 100px;
+            border: 2px solid #e9ecef;
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #212529;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .transcript-text.streaming {
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .transcript-text .streaming-indicator {
+            color: #667eea;
+            font-weight: 600;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .visualization {
+            padding: 30px;
+        }
+
+        .visualization h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        #chart {
+            width: 100%;
+            height: 500px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 Голосова Візуалізація Даних</h1>
+            <p>Диктуйте дані українською мовою, і ми автоматично створимо візуалізацію</p>
+        </div>
+
+        <div class="controls">
+            <div style="margin-bottom: 20px; display: flex; gap: 15px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                <label for="modelSelect" style="font-weight: 600; color: #495057;">Модель розпізнавання мови:</label>
+                <select id="modelSelect" style="padding: 10px 15px; border-radius: 8px; border: 2px solid #e9ecef; font-size: 1em; background: white; cursor: pointer; min-width: 200px;">
+                    <option value="Xenova/whisper-tiny">Whisper Tiny (найшвидша)</option>
+                    <option value="Xenova/whisper-small" selected>Whisper Small (рекомендована)</option>
+                    <option value="Xenova/whisper-base">Whisper Base (більш точна)</option>
+                    <option value="Xenova/whisper-medium">Whisper Medium (найточніша)</option>
+                </select>
+                <button id="loadModelBtn" class="btn-clear" style="padding: 10px 20px; font-size: 0.9em;">🔄 Завантажити модель</button>
+            </div>
+            <div style="margin-bottom: 20px; display: flex; gap: 15px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                <label for="nlpModelSelect" style="font-weight: 600; color: #495057;">Модель обробки тексту (NLP):</label>
+                <select id="nlpModelSelect" style="padding: 10px 15px; border-radius: 8px; border: 2px solid #e9ecef; font-size: 1em; background: white; cursor: pointer; min-width: 300px;">
+                    <option value="none" selected>Покращений парсер (рекомендовано)</option>
+                    <option value="Xenova/flan-t5-small">Flan-T5 Small</option>
+                    <option value="Xenova/flan-t5-base">Flan-T5 Base (більша версія)</option>
+                    <option value="Xenova/t5-small">T5 Small</option>
+                    <option value="Xenova/t5-base">T5 Base (більша версія)</option>
+                    <option value="Xenova/LaMini-Flan-T5-783M">LaMini-Flan-T5 783M (потужна)</option>
+                    <option value="Xenova/gpt2">GPT-2</option>
+                    <option value="Xenova/distilgpt2">DistilGPT-2</option>
+                    <option value="onnx-community/Llama-3.2-1B-Instruct-ONNX">Llama 3.2 1B Instruct</option>
+                    <option value="Xenova/gemma-2b-it">Gemma 2B IT</option>
+                    <option value="Xenova/TinyLlama-1.1B-Chat-v1.0">TinyLlama 1.1B Chat</option>
+                    <option value="Xenova/Phi-3-mini-4k-instruct">Phi-3 Mini 4K</option>
+                </select>
+                <button id="loadNlpModelBtn" class="btn-clear" style="padding: 10px 20px; font-size: 0.9em;">🔄 Завантажити NLP модель</button>
+            </div>
+            <div class="button-group">
+                <button id="recordBtn" class="btn-record">🎤 Почати запис</button>
+                <button id="clearBtn" class="btn-clear">🗑️ Очистити</button>
+            </div>
+            <div id="status" class="status"></div>
+            <div id="progressContainer" class="progress-container">
+                <div class="progress-label" id="progressLabel">Завантаження моделі...</div>
+                <div class="progress-bar-wrapper">
+                    <div id="progressBar" class="progress-bar" style="width: 0%">0%</div>
+                </div>
+                <div class="progress-info" id="progressInfo">Підготовка...</div>
+            </div>
+            <div id="errorContainer"></div>
+            <div id="warningContainer"></div>
+        </div>
+
+        <div class="transcript">
+            <h2>📝 Введення тексту:</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button id="voiceModeBtn" class="btn-record" style="padding: 10px 20px; font-size: 0.9em;">🎤 Голосовий режим</button>
+                <button id="textModeBtn" class="btn-clear" style="padding: 10px 20px; font-size: 0.9em; background: #667eea; color: white;">✏️ Текстовий режим</button>
+            </div>
+            <div id="voiceInputContainer">
+                <div id="transcriptText" class="transcript-text">
+                    Тут з'явиться розпізнаний текст...
+                </div>
+            </div>
+            <div id="textInputContainer" style="display: none;">
+                <textarea 
+                    id="manualTextInput" 
+                    class="transcript-text" 
+                    placeholder="Введіть дані українською мовою, наприклад:&#10;Продажі: 100, Маркетинг: 200, Реклама: 150&#10;або&#10;У січні 100, у лютому 200, у березні 150"
+                    style="resize: vertical; min-height: 120px; font-family: inherit;"
+                ></textarea>
+                <div style="margin-top: 10px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button id="processTextBtn" class="btn-record" style="padding: 12px 30px;">📊 Створити візуалізацію</button>
+                    <button id="clearTextBtn" class="btn-clear" style="padding: 12px 30px;">🗑️ Очистити</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="visualization">
+            <h2>📊 Візуалізація:</h2>
+            <div id="decisionProcess" style="margin-bottom: 20px; display: none;">
+                <h3 style="color: #495057; margin-bottom: 15px; font-size: 1.2em;">🔍 Процес прийняття рішень:</h3>
+                <div id="decisionSteps" style="background: #f8f9fa; padding: 20px; border-radius: 10px; border: 2px solid #e9ecef;"></div>
+            </div>
+            <div id="chart"></div>
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>Обробка даних та створення візуалізації...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Вбудований код з echarts-visualizations.js (щоб уникнути CORS помилок)
+        const EChartsVisualizationTypes = {
+            // Стовпчаста діаграма (Bar Chart)
+            bar: {
+                name: 'Стовпчаста діаграма',
+                description: 'Ідеальна для порівняння категорій, дискретних значень',
+                useCases: [
+                    'Порівняння категорій (продажі, відділи, продукти)',
+                    'Дискретні дані без часової послідовності',
+                    'Менше 10 категорій',
+                    'Дані з двокрапкою (Категорія: значення)'
+                ],
+                echartsType: 'bar',
+                minDataPoints: 1,
+                maxDataPoints: 20,
+                bestFor: ['категорії', 'порівняння', 'дискретні дані']
+            },
+
+            // Лінійний графік (Line Chart)
+            line: {
+                name: 'Лінійний графік',
+                description: 'Ідеальний для часових рядів, трендів, послідовних даних',
+                useCases: [
+                    'Часові ряди (роки, місяці, дні)',
+                    'Тренди та зміни в часі',
+                    'Більше 5 точок даних',
+                    'Послідовні дані з порядком'
+                ],
+                echartsType: 'line',
+                minDataPoints: 2,
+                maxDataPoints: 1000,
+                bestFor: ['часові ряди', 'роки', 'місяці', 'тренди', 'послідовність']
+            },
+
+            // Кругова діаграма (Pie Chart)
+            pie: {
+                name: 'Кругова діаграма',
+                description: 'Ідеальна для показу частин від цілого, пропорцій',
+                useCases: [
+                    'Частки від загальної суми',
+                    '2-5 категорій',
+                    'Пропорційне представлення',
+                    'Відсоткові співвідношення'
+                ],
+                echartsType: 'pie',
+                minDataPoints: 2,
+                maxDataPoints: 8,
+                bestFor: ['частки', 'пропорції', 'відсотки', 'частини цілого']
+            }
+        };
+
+        // Функція для перевірки часових рядів
+        function checkTimeSeries(categories, metadata) {
+            // Перевірка на роки
+            const yearPattern = /(19|20)\d{2}/;
+            const hasYears = categories.some(cat => yearPattern.test(cat));
+            
+            if (hasYears) {
+                return {
+                    found: true,
+                    type: 'Роки',
+                    pattern: 'year'
+                };
+            }
+            
+            // Перевірка на місяці
+            const monthNames = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень',
+                               'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+            const hasMonths = categories.some(cat => 
+                monthNames.some(month => cat.toLowerCase().includes(month))
+            );
+            
+            if (hasMonths) {
+                return {
+                    found: true,
+                    type: 'Місяці',
+                    pattern: 'month'
+                };
+            }
+            
+            // Перевірка на послідовність
+            if (metadata.isTimeSeries) {
+                return {
+                    found: true,
+                    type: 'Послідовні дані',
+                    pattern: 'sequential'
+                };
+            }
+            
+            return { found: false };
+        }
+
+        // Функція для аналізу категорій
+        function analyzeCategories(categories) {
+            if (categories.length === 0) {
+                return {
+                    description: 'Категорії не знайдено',
+                    recommendation: 'Використати числові індекси'
+                };
+            }
+            
+            const avgLength = categories.reduce((sum, cat) => sum + cat.length, 0) / categories.length;
+            const hasLongNames = avgLength > 15;
+            
+            return {
+                description: `${categories.length} категорій, середня довжина назви: ${avgLength.toFixed(1)} символів`,
+                recommendation: hasLongNames 
+                    ? 'Рекомендовано обертати підписи на осі X'
+                    : 'Підписи поміщаються без обертання'
+            };
+        }
+
+        // Функція для рекомендації візуалізації
+        function recommendVisualization(data) {
+            const { categories, values, metadata = {} } = data;
+            const dataPoints = values.length;
+            const recommendations = [];
+            
+            // Крок 1: Аналіз кількості точок даних
+            recommendations.push({
+                step: 1,
+                title: 'Аналіз кількості даних',
+                description: `Знайдено ${dataPoints} точок даних`,
+                decision: dataPoints > 0 ? 'Дані знайдено' : 'Дані не знайдено'
+            });
+            
+            // Крок 2: Перевірка на часові ряди
+            const isTimeSeries = checkTimeSeries(categories, metadata);
+            recommendations.push({
+                step: 2,
+                title: 'Перевірка на часові ряди',
+                description: isTimeSeries.found 
+                    ? `Виявлено часові дані: ${isTimeSeries.type}`
+                    : 'Часові дані не виявлено',
+                decision: isTimeSeries.found ? 'Використати лінійний графік' : 'Продовжити аналіз'
+            });
+            
+            // Крок 3: Аналіз структури категорій
+            const categoryAnalysis = analyzeCategories(categories);
+            recommendations.push({
+                step: 3,
+                title: 'Аналіз структури категорій',
+                description: categoryAnalysis.description,
+                decision: categoryAnalysis.recommendation
+            });
+            
+            // Крок 4: Визначення типу візуалізації
+            let recommendedType = 'bar';
+            let reasoning = [];
+            
+            if (isTimeSeries.found) {
+                recommendedType = 'line';
+                reasoning.push('Часові дані найкраще відображаються лінійним графіком');
+            } else if (metadata.hasPercentages && dataPoints === 3) {
+                recommendedType = 'pie';
+                reasoning.push('Відсотки з 3 категоріями ідеальні для кругової діаграми');
+                reasoning.push('Показує пропорції між категоріями');
+            } else if (dataPoints > 5) {
+                recommendedType = 'line';
+                reasoning.push('Багато точок даних - лінійний графік краще показує тренди');
+            } else {
+                recommendedType = 'bar';
+                reasoning.push('Стовпчаста діаграма - універсальний вибір для порівняння');
+            }
+            
+            recommendations.push({
+                step: 4,
+                title: 'Вибір типу візуалізації',
+                description: `Рекомендовано: ${EChartsVisualizationTypes[recommendedType].name}`,
+                decision: reasoning.join('; '),
+                selected: recommendedType
+            });
+            
+            // Крок 5: Фінальна рекомендація
+            const finalRecommendation = EChartsVisualizationTypes[recommendedType];
+            recommendations.push({
+                step: 5,
+                title: 'Фінальне рішення',
+                description: finalRecommendation.description,
+                decision: `Використано: ${finalRecommendation.name}`,
+                config: finalRecommendation.config
+            });
+            
+            return {
+                type: recommendedType,
+                visualization: finalRecommendation,
+                recommendations: recommendations,
+                reasoning: reasoning.join('. ')
+            };
+        }
+        
+        // Глобальні змінні
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let chart = null;
+        let currentModel = 'Xenova/whisper-small';
+        let currentNlpModel = 'none';
+        let nlpPipeline = null;
+        let streamingInterval = null;
+        let accumulatedTranscript = '';
+        let processingChunks = false;
+        let inputMode = 'voice'; // 'voice' або 'text'
+
+        // Оновлення прогрес-бару
+        function updateProgress(progress, status = '') {
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const progressLabel = document.getElementById('progressLabel');
+            const progressInfo = document.getElementById('progressInfo');
+            
+            if (progress > 0) {
+                progressContainer.classList.add('active');
+                const percentage = Math.round(progress * 100);
+                progressBar.style.width = percentage + '%';
+                progressBar.textContent = percentage + '%';
+                
+                if (status) {
+                    progressInfo.textContent = status;
+                } else {
+                    progressInfo.textContent = `Завантажено ${percentage}%`;
+                }
+            } else {
+                progressContainer.classList.remove('active');
+            }
+        }
+
+        // Форматування розміру файлу
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Байт';
+            const k = 1024;
+            const sizes = ['Байт', 'КБ', 'МБ', 'ГБ'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Показ помилки
+        function showError(title, message, details = '') {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = `
+                <div class="error-message">
+                    <h3>❌ ${title}</h3>
+                    <p>${message}</p>
+                    ${details ? `<pre style="background: #fff; padding: 10px; border-radius: 5px; overflow-x: auto; font-size: 0.85em; margin-top: 10px;">${details}</pre>` : ''}
+                </div>
+            `;
+            updateStatus('Помилка: ' + title, 'error');
+        }
+
+        // Показ попередження
+        function showWarning(message) {
+            const warningContainer = document.getElementById('warningContainer');
+            warningContainer.innerHTML = `
+                <div class="warning-box">
+                    <strong>⚠️ Увага:</strong> ${message}
+                </div>
+            `;
+        }
+
+        // Очищення повідомлень про помилки
+        function clearErrors() {
+            document.getElementById('errorContainer').innerHTML = '';
+            document.getElementById('warningContainer').innerHTML = '';
+        }
+
+        // Перевірка, чи працює через HTTP/HTTPS
+        function checkProtocol() {
+            if (window.location.protocol === 'file:') {
+                showWarning(
+                    'Ця сторінка відкрита через file:// протокол. Для коректної роботи рекомендується використовувати локальний сервер. ' +
+                    'Запустіть: <code>python -m http.server 8000</code> або <code>npx serve</code> і відкрийте http://localhost:8000/demo.html'
+                );
+                return false;
+            }
+            return true;
+        }
+
+        // Ініціалізація
+        async function init() {
+            try {
+                clearErrors();
+                
+                // Перевірка протоколу
+                const isHttp = checkProtocol();
+                
+                updateStatus('Завантаження моделі Whisper...', 'processing');
+                updateProgress(0.05, 'Ініціалізація...');
+                
+                // Динамічний імпорт transformers.js
+                updateProgress(0.1, 'Завантаження бібліотеки transformers.js...');
+                let pipeline;
+                
+                try {
+                    const transformers = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+                    pipeline = transformers.pipeline;
+                    
+                    // Налаштування transformers.js для використання тільки віддалених моделей
+                    // Це запобігає спробам завантаження з file://
+                    if (transformers.env) {
+                        transformers.env.allowLocalModels = false;
+                    }
+                } catch (importError) {
+                    throw new Error('Не вдалося завантажити transformers.js: ' + importError.message);
+                }
+                
+                updateProgress(0.15, 'Підготовка моделі Whisper...');
+                
+                // Перехоплюємо fetch для відстеження завантаження файлів
+                const originalFetch = window.fetch;
+                let downloadProgress = 0.15;
+                let totalDownloaded = 0;
+                let totalExpected = 0;
+                let currentFileName = '';
+                let fileIndex = 0;
+                const fileProgress = {};
+                let fetchIntercepted = false;
+                
+                window.fetch = async function(...args) {
+                    try {
+                        const url = args[0];
+                        
+                        // Перевіряємо на CORS помилки
+                        if (typeof url === 'string' && url.startsWith('file://')) {
+                            throw new Error(`CORS помилка: не можна завантажити з file:// протоколу. Використовуйте локальний сервер.`);
+                        }
+                        
+                        const response = await originalFetch.apply(this, args);
+                        
+                        // Перевіряємо статус відповіді
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                        }
+                        
+                        // Перевіряємо, чи це завантаження моделі (перевіряємо URL)
+                        if (typeof url === 'string' && (
+                            url.includes('huggingface.co') || 
+                            url.includes('onnx') || 
+                            url.includes('.bin') || 
+                            url.includes('.json') ||
+                            url.includes('Xenova')
+                        )) {
+                            fetchIntercepted = true;
+                            const contentLength = response.headers.get('content-length');
+                            if (contentLength) {
+                                fileIndex++;
+                                currentFileName = url.split('/').pop() || `файл ${fileIndex}`;
+                                const totalSize = parseInt(contentLength, 10);
+                                totalExpected += totalSize;
+                                fileProgress[currentFileName] = { loaded: 0, total: totalSize };
+                                
+                                // Читаємо дані з відстеженням прогресу
+                                const reader = response.body.getReader();
+                                const chunks = [];
+                                let loaded = 0;
+                                
+                                while (true) {
+                                    const { done, value } = await reader.read();
+                                    if (done) break;
+                                    
+                                    chunks.push(value);
+                                    loaded += value.length;
+                                    totalDownloaded += value.length;
+                                    fileProgress[currentFileName].loaded = loaded;
+                                    
+                                    // Оновлюємо прогрес (15% - 90% для завантаження)
+                                    const overallProgress = 0.15 + (totalDownloaded / Math.max(totalExpected, 1)) * 0.75;
+                                    downloadProgress = Math.min(overallProgress, 0.9);
+                                    
+                                    updateProgress(
+                                        downloadProgress,
+                                        `Завантаження: ${currentFileName} (${formatBytes(loaded)} / ${formatBytes(totalSize)})`
+                                    );
+                                }
+                                
+                                // Створюємо новий Response з прочитаними даними
+                                const allChunks = new Uint8Array(loaded);
+                                let position = 0;
+                                for (const chunk of chunks) {
+                                    allChunks.set(chunk, position);
+                                    position += chunk.length;
+                                }
+                                
+                                return new Response(allChunks, {
+                                    headers: response.headers,
+                                    status: response.status,
+                                    statusText: response.statusText
+                                });
+                            }
+                        }
+                        
+                        return response;
+                    } catch (fetchError) {
+                        console.error('Помилка fetch:', fetchError);
+                        // Якщо це CORS помилка, показуємо детальну інформацію
+                        if (fetchError.message.includes('CORS') || fetchError.message.includes('file://')) {
+                            throw new Error(
+                                'CORS помилка: Браузер блокує завантаження моделей через file:// протокол.\n\n' +
+                                'Рішення:\n' +
+                                '1. Запустіть локальний сервер:\n' +
+                                '   python -m http.server 8000\n' +
+                                '   або\n' +
+                                '   npx serve\n\n' +
+                                '2. Відкрийте http://localhost:8000/demo.html'
+                            );
+                        }
+                        throw fetchError;
+                    }
+                };
+                
+                // Завантаження моделі Whisper для розпізнавання мови
+                await loadModel(pipeline, null, originalFetch);
+                
+                // Ініціалізація ECharts
+                chart = echarts.init(document.getElementById('chart'));
+                
+                // Завантаження NLP моделі для обробки тексту
+                await loadNlpModel();
+                
+                // Обробники подій
+                document.getElementById('recordBtn').addEventListener('click', toggleRecording);
+                document.getElementById('clearBtn').addEventListener('click', clearAll);
+                document.getElementById('loadModelBtn').addEventListener('click', async () => {
+                    const selectedModel = document.getElementById('modelSelect').value;
+                    if (selectedModel !== currentModel) {
+                        await reloadModel(selectedModel);
+                    }
+                });
+                document.getElementById('loadNlpModelBtn').addEventListener('click', async () => {
+                    const selectedModel = document.getElementById('nlpModelSelect').value;
+                    if (selectedModel !== currentNlpModel) {
+                        await reloadNlpModel(selectedModel);
+                    }
+                });
+                
+                // Обробники для перемикання режимів введення
+                document.getElementById('voiceModeBtn').addEventListener('click', () => switchInputMode('voice'));
+                document.getElementById('textModeBtn').addEventListener('click', () => switchInputMode('text'));
+                document.getElementById('processTextBtn').addEventListener('click', processManualText);
+                document.getElementById('clearTextBtn').addEventListener('click', () => {
+                    document.getElementById('manualTextInput').value = '';
+                });
+                
+                // Обробка Enter в текстовому полі (Ctrl+Enter для відправки)
+                document.getElementById('manualTextInput').addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'Enter') {
+                        processManualText();
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Помилка ініціалізації:', error);
+                updateProgress(0);
+                
+                // Відновлюємо оригінальний fetch у разі помилки
+                if (window.fetch && typeof window.fetch === 'function') {
+                    // Спробуємо відновити, якщо можливо
+                }
+                
+                // Показуємо детальну інформацію про помилку
+                const errorLines = error.message.split('\n\n');
+                const errorTitle = errorLines[0] || 'Помилка завантаження';
+                const errorDetails = errorLines.slice(1).join('\n\n') || error.stack || '';
+                
+                showError(
+                    errorTitle,
+                    'Не вдалося завантажити модель Whisper. Перевірте консоль браузера для деталей.',
+                    errorDetails
+                );
+                
+                updateStatus('Помилка: ' + errorTitle, 'error');
+            }
+        }
+
+        // Завантаження моделі
+        async function loadModel(pipelineFunction, modelName = null, originalFetch = null) {
+            const model = modelName || currentModel;
+            updateProgress(0.2, `Завантаження моделі ${model}...`);
+            
+            try {
+                console.log('Початок завантаження моделі:', model);
+                console.log('Протокол:', window.location.protocol);
+                console.log('URL:', window.location.href);
+                
+                window.pipeline = await pipelineFunction(
+                    'automatic-speech-recognition',
+                    model,
+                    {
+                        // Додаткові опції для коректної роботи
+                        quantized: true, // Використовуємо квантовану модель для швидшого завантаження
+                    }
+                );
+                
+                currentModel = model;
+                console.log('Модель успішно завантажена!');
+                
+                // Відновлюємо оригінальний fetch якщо він був переданий
+                if (originalFetch) {
+                    window.fetch = originalFetch;
+                }
+                
+                updateProgress(0.95, 'Ініціалізація моделі...');
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                updateProgress(1, 'Модель готова!');
+                updateStatus('Модель Whisper завантажена. Можна починати запис!', '');
+                
+                // Активуємо кнопку запису
+                const recordBtn = document.getElementById('recordBtn');
+                recordBtn.disabled = false;
+                recordBtn.style.opacity = '1';
+                
+                // Ховаємо прогрес-бар через 1.5 секунди
+                setTimeout(() => {
+                    updateProgress(0);
+                }, 1500);
+            } catch (pipelineError) {
+                // Відновлюємо оригінальний fetch перед викиданням помилки
+                if (originalFetch) {
+                    window.fetch = originalFetch;
+                }
+                
+                console.error('Помилка завантаження моделі:', pipelineError);
+                console.error('Stack trace:', pipelineError.stack);
+                
+                let errorMessage = 'Помилка завантаження моделі: ' + pipelineError.message;
+                let errorDetails = '';
+                
+                // Перевіряємо різні типи помилок
+                const errorMsg = pipelineError.message || '';
+                const errorStack = pipelineError.stack || '';
+                
+                if (errorMsg.includes('CORS') || 
+                    errorMsg.includes('file://') || 
+                    errorMsg.includes('Cross origin') ||
+                    errorStack.includes('file://')) {
+                    errorMessage = 'Помилка CORS: не можна завантажити модель через file:// протокол';
+                    errorDetails = `Помилка: ${pipelineError.message}\n\n` +
+                        `Для вирішення проблеми:\n` +
+                        `1. Відкрийте термінал в папці з файлом demo.html\n` +
+                        `2. Запустіть локальний сервер:\n` +
+                        `   python -m http.server 8000\n` +
+                        `   або\n` +
+                        `   npx serve\n` +
+                        `3. Відкрийте в браузері: http://localhost:8000/demo.html\n\n` +
+                        `Поточна URL: ${window.location.href}`;
+                } else if (errorMsg.includes('network') || errorMsg.includes('fetch')) {
+                    errorMessage = 'Помилка мережі: не вдалося завантажити модель';
+                    errorDetails = `Перевірте інтернет-з'єднання та спробуйте ще раз.\n\n` +
+                        `Деталі: ${pipelineError.message}`;
+                } else {
+                    errorDetails = `Деталі помилки:\n${pipelineError.stack || pipelineError.message}`;
+                }
+                
+                throw new Error(errorMessage + '\n\n' + errorDetails);
+            }
+        }
+
+        // Завантаження NLP моделі
+        async function loadNlpModel(modelName = null) {
+            const model = modelName || currentNlpModel;
+            
+            // Якщо вибрано "none", не завантажуємо модель
+            if (model === 'none') {
+                nlpPipeline = null;
+                currentNlpModel = 'none';
+                updateStatus('NLP модель вимкнена. Використовується базовий парсинг.', '');
+                return;
+            }
+            
+            try {
+                console.log('=== ПОЧАТОК ЗАВАНТАЖЕННЯ NLP МОДЕЛІ ===');
+                console.log('Модель:', model);
+                console.log('Час:', new Date().toISOString());
+                
+                updateStatus('Завантаження NLP моделі для обробки тексту...', 'processing');
+                updateProgress(0.1, `Завантаження ${model}...`);
+                
+                console.log('Крок 1: Імпорт transformers.js...');
+                const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+                console.log('✓ transformers.js імпортовано');
+                
+                const originalFetch = window.fetch;
+                setupFetchInterceptor(originalFetch);
+                console.log('✓ Fetch interceptor налаштовано');
+                
+                // Визначаємо тип pipeline залежно від моделі
+                let taskType = 'text-generation';
+                if (model.includes('t5')) {
+                    taskType = 'text2text-generation';
+                }
+                console.log('Крок 2: Тип pipeline:', taskType);
+                
+                // Налаштування параметрів для інструкційних моделей
+                const isInstructionModel = model.includes('flan') || model.includes('Instruct') || model.includes('it') || model.includes('chat') || model.includes('gemma') || model.includes('Llama') || model.includes('llama');
+                console.log('Крок 3: Інструкційна модель?', isInstructionModel);
+                
+                const pipelineOptions = isInstructionModel ? {
+                    max_new_tokens: 512,
+                    temperature: 0.1,
+                    top_p: 0.95,
+                    repetition_penalty: 1.2,
+                } : {
+                    max_new_tokens: 256,
+                    temperature: 0.3,
+                    top_p: 0.9,
+                    repetition_penalty: 1.1,
+                };
+                console.log('Крок 4: Параметри pipeline:', pipelineOptions);
+                
+                console.log('Крок 5: Створення pipeline...');
+                console.log('  - Task:', taskType);
+                console.log('  - Model:', model);
+                console.log('  - Options:', pipelineOptions);
+                
+                // Використовуємо text-generation pipeline
+                // Додаємо обробку помилок для моделей з іншою структурою
+                try {
+                    nlpPipeline = await pipeline(
+                        taskType,
+                        model,
+                        pipelineOptions
+                    );
+                    console.log('✓ Pipeline створено успішно');
+                } catch (pipelineError) {
+                    console.error('✗ Помилка створення pipeline:', pipelineError);
+                    console.error('  - Тип помилки:', pipelineError.constructor.name);
+                    console.error('  - Повідомлення:', pipelineError.message);
+                    console.error('  - Stack:', pipelineError.stack);
+                    
+                    // Якщо модель не підтримується, спробуємо без опцій
+                    if (pipelineError.message && (pipelineError.message.includes('split') || pipelineError.message.includes('404'))) {
+                        console.warn('Спроба 2: Завантаження без опцій...');
+                        try {
+                            nlpPipeline = await pipeline(taskType, model);
+                            console.log('✓ Pipeline створено без опцій');
+                        } catch (retryError) {
+                            console.error('✗ Помилка при повторній спробі:', retryError);
+                            throw retryError;
+                        }
+                    } else {
+                        throw pipelineError;
+                    }
+                }
+                
+                currentNlpModel = model;
+                window.fetch = originalFetch;
+                
+                console.log('=== МОДЕЛЬ ЗАВАНТАЖЕНО УСПІШНО ===');
+                console.log('Модель готова до використання:', currentNlpModel);
+                
+                updateStatus('NLP модель завантажена. Готово до обробки тексту!', '');
+                updateProgress(0);
+                
+            } catch (error) {
+                console.error('=== ПОМИЛКА ЗАВАНТАЖЕННЯ NLP МОДЕЛІ ===');
+                console.error('Модель:', model);
+                console.error('Тип помилки:', error.constructor.name);
+                console.error('Повідомлення:', error.message);
+                console.error('Stack trace:', error.stack);
+                
+                // Детальна діагностика
+                if (error.message) {
+                    if (error.message.includes('404')) {
+                        console.error('ДІАГНОСТИКА: Модель не знайдена (404)');
+                        console.error('  - Перевірте, чи модель існує на Hugging Face');
+                        console.error('  - Перевірте правильність назви моделі');
+                        console.error('  - Можливо, модель потребує авторизації');
+                        console.error('  - Можливо, модель має іншу структуру файлів (наприклад, model_q4f16.onnx_data)');
+                    } else if (error.message.includes('split')) {
+                        console.error('ДІАГНОСТИКА: Помилка парсингу конфігурації');
+                        console.error('  - Модель має несумісну структуру файлів');
+                        console.error('  - Можливо, модель не конвертована в ONNX');
+                    } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+                        console.error('ДІАГНОСТИКА: Потрібна авторизація');
+                        console.error('  - Модель потребує токену Hugging Face');
+                        console.error('  - Або модель приватна/обмежена');
+                    } else if (error.message.includes('CORS')) {
+                        console.error('ДІАГНОСТИКА: CORS помилка');
+                        console.error('  - Використовуйте локальний сервер');
+                    }
+                }
+                
+                let errorMessage = 'Не вдалося завантажити NLP модель. Буде використано базовий парсинг.';
+                
+                if (error.message && error.message.includes('404')) {
+                    errorMessage += ' Модель не знайдена на сервері. Перевірте консоль для деталей.';
+                } else if (error.message && error.message.includes('split')) {
+                    errorMessage += ' Модель має несумісну структуру. Перевірте консоль для деталей.';
+                } else if (error.message && (error.message.includes('401') || error.message.includes('Unauthorized'))) {
+                    errorMessage += ' Модель потребує авторизації. Перевірте консоль для деталей.';
+                } else {
+                    errorMessage += ' Перевірте консоль браузера для детальної діагностики.';
+                }
+                
+                showWarning(errorMessage);
+                updateProgress(0);
+                nlpPipeline = null;
+                currentNlpModel = 'none'; // Встановлюємо в none, щоб не намагатися використовувати
+            }
+        }
+
+        // Перезавантаження NLP моделі
+        async function reloadNlpModel(modelName) {
+            if (isRecording) {
+                showWarning('Спочатку зупиніть запис перед зміною моделі');
+                return;
+            }
+            
+            await loadNlpModel(modelName);
+        }
+
+        // Витягування структурованих даних через LLM
+        async function extractStructuredData(text) {
+            if (!nlpPipeline || currentNlpModel === 'none') {
+                // Якщо модель не завантажена, використовуємо покращений базовий парсинг
+                return analyzeDataBasic(text);
+            }
+            
+            try {
+                // Формуємо промпт залежно від типу моделі
+                let prompt;
+                const isInstructionModel = currentNlpModel.includes('Instruct') || currentNlpModel.includes('it') || currentNlpModel.includes('chat');
+                
+                if (currentNlpModel.includes('t5')) {
+                    // Для T5 використовуємо формат text2text
+                    prompt = `Extract data from text: "${text}". Return JSON: {"data": [{"category": "name", "value": number, "year": year if exists}], "type": "year|month|category", "title": "title"}`;
+                } else if (isInstructionModel) {
+                    // Для інструкційних моделей використовуємо структуровані промпти
+                    if (currentNlpModel.includes('llama') || currentNlpModel.includes('Llama')) {
+                        // Формат для Llama 3.2
+                        prompt = `<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+
+Ти - асистент для витягування структурованих даних з тексту українською мовою. Відповідай ТІЛЬКИ валідним JSON без додаткового тексту.<|eot_id|><|start_header_id|>user<|end_header_id|>
+
+Проаналізуй текст та витягни дані для візуалізації:
+
+"${text}"
+
+Витягни дані у форматі JSON:
+{
+  "data": [
+    {"category": "назва категорії або рік", "value": число, "year": рік якщо є}
+  ],
+  "type": "year|month|category|sequential",
+  "title": "заголовок для візуалізації"
+}
+
+Якщо в тексті є роки (2023, 2024, 2025 тощо) - вкажи type: "year".
+Якщо є місяці - вкажи type: "month".
+Якщо є категорії без часової послідовності - вкажи type: "category".
+Якщо дані послідовні, але не часові - вкажи type: "sequential".
+
+Відповідай ТІЛЬКИ JSON, без додаткового тексту.<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+
+`;
+                    } else if (currentNlpModel.includes('gemma')) {
+                        // Формат для Gemma
+                        prompt = `<start_of_turn>user
+Проаналізуй текст та витягни структуровані дані для візуалізації:
+
+"${text}"
+
+Витягни дані у форматі JSON:
+{
+  "data": [
+    {"category": "назва категорії або рік", "value": число, "year": рік якщо є}
+  ],
+  "type": "year|month|category|sequential",
+  "title": "заголовок для візуалізації"
+}
+
+Якщо в тексті є роки (2023, 2024, 2025 тощо) - вкажи type: "year".
+Якщо є місяці - вкажи type: "month".
+Якщо є категорії без часової послідовності - вкажи type: "category".
+Якщо дані послідовні, але не часові - вкажи type: "sequential".
+
+Відповідай ТІЛЬКИ JSON без додаткового тексту.<end_of_turn>
+<start_of_turn>model
+`;
+                    } else if (currentNlpModel.includes('flan')) {
+                        // Flan-T5 з few-shot прикладами
+                        prompt = `Extract numbers and labels from text.
+
+Example 1:
+Text: "Sales 100, Marketing 200"
+Output: [{"cat":"Sales","val":100},{"cat":"Marketing","val":200}]
+
+Example 2:
+Text: "2023 year 150, 2024 year 200"
+Output: [{"cat":"2023","val":150},{"cat":"2024","val":200}]
+
+Now extract from:
+Text: "${text}"
+Output:`;
+                    } else if (currentNlpModel.includes('t5')) {
+                        // T5 з конкретним форматом
+                        prompt = `extract: ${text}`;
+                    } else {
+                        // Для інших моделей - з прикладом
+                        prompt = `Extract data.
+Example: "Sales 100, Marketing 200" -> Sales: 100, Marketing: 200
+Text: "${text}"
+Output:`;
+                    }
+                } else {
+                    // Для GPT-2 та інших базових моделей - з прикладами
+                    prompt = `Extract numbers from text.
+
+Example 1:
+Text: "Sales 100, Marketing 200, IT 300"
+Result: Sales: 100, Marketing: 200, IT: 300
+
+Example 2:
+Text: "In 2023 sold 150 thousand, in 2024 sold 200 thousand"
+Result: 2023: 150, 2024: 200
+
+Now extract:
+Text: "${text}"
+Result:`;
+                }
+
+                updateStatus('Аналіз тексту через LLM...', 'processing');
+                
+                // Параметри генерації залежно від типу моделі
+                const isGPT2 = currentNlpModel.includes('gpt2');
+                const generationOptions = isGPT2 ? {
+                    max_new_tokens: 80,
+                    temperature: 0.3,
+                    top_p: 0.9,
+                    repetition_penalty: 1.3,
+                    return_full_text: false,
+                    do_sample: true
+                } : {
+                    max_new_tokens: 150,
+                    temperature: 0.1,
+                    top_p: 0.9,
+                    repetition_penalty: 1.2,
+                    return_full_text: false,
+                    do_sample: false
+                };
+                
+                let result;
+                try {
+                    result = await Promise.race([
+                        nlpPipeline(prompt, generationOptions),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 10000))
+                    ]);
+                } catch (timeoutError) {
+                    console.warn('⚠️ LLM timeout, використовуємо покращений парсинг');
+                    return analyzeDataBasic(text);
+                }
+                
+                // Витягуємо JSON з відповіді
+                let responseText = '';
+                if (Array.isArray(result)) {
+                    responseText = result[0]?.generated_text || result[0]?.text || '';
+                    if (typeof responseText !== 'string') {
+                        responseText = JSON.stringify(result[0]);
+                    }
+                } else if (typeof result === 'string') {
+                    responseText = result;
+                } else if (result && typeof result === 'object') {
+                    responseText = result.generated_text || result.text || '';
+                    if (typeof responseText !== 'string') {
+                        responseText = JSON.stringify(result);
+                    }
+                }
+                
+                // Переконуємось що responseText є рядком
+                if (typeof responseText !== 'string') {
+                    responseText = String(responseText);
+                }
+                
+                console.log('📝 LLM відповідь:', responseText.substring(0, 300));
+                
+                // Перевіряємо чи відповідь взагалі релевантна (містить числа)
+                const hasAnyNumbers = /\d/.test(responseText);
+                if (!hasAnyNumbers) {
+                    console.warn('⚠️ LLM відповідь не містить чисел - спробуємо витягти з оригінального тексту');
+                    // Замість fallback до парсера, витягуємо дані з оригінального тексту через regex
+                    responseText = text;
+                }
+                
+                // Спробуємо витягнути JSON з відповіді
+                let jsonMatch = responseText.match(/\[[\s\S]*?\]/);
+                
+                // Якщо не знайшли масив, спробуємо об'єкт
+                if (!jsonMatch) {
+                    jsonMatch = responseText.match(/\{[\s\S]*?\}/);
+                }
+                
+                // Якщо JSON не знайдено, спробуємо витягти дані regex з відповіді LLM
+                if (!jsonMatch) {
+                    console.log('🔍 JSON не знайдено, спроба витягти дані regex...');
+                    
+                    // Шукаємо патерни в відповіді LLM
+                    const patterns = [
+                        // Роки: "2024: 150" або "2024 150"
+                        /(\d{4})\s*[:-]?\s*(\d+(?:[,.]\d+)?)/g,
+                        // Категорії з двокрапкою: "Sales: 100" або "label1: 100"
+                        /([а-яА-ЯіІїЇєЄґҐa-zA-Z0-9][а-яА-ЯіІїЇєЄґҐa-zA-Z0-9\s]+):\s*(\d+(?:[,.]\d+)?)/g,
+                        // Формат "100 Sales" або "100 тисяч"
+                        /(\d+(?:[,.]\d+)?)\s+([а-яА-ЯіІїЇєЄґҐa-zA-Z][а-яА-ЯіІїЇєЄґҐa-zA-Z\s]+)/g,
+                        // Категорії з пробілом: "Sales 100"
+                        /([а-яА-ЯіІїЇєЄґҐa-zA-Z][а-яА-ЯіІїЇєЄґҐa-zA-Z\s]+)\s+(\d+(?:[,.]\d+)?)/g
+                    ];
+                    
+                    const extractedData = [];
+                    let hasYears = false;
+                    
+                    for (const pattern of patterns) {
+                        const matches = [...responseText.matchAll(pattern)];
+                        matches.forEach(m => {
+                            let cat, val;
+                            
+                            // Визначаємо порядок: категорія-значення або значення-категорія
+                            if (/^\d/.test(m[1])) {
+                                // Формат: "100 Sales" (число спочатку)
+                                val = parseFloat(m[1].replace(',', '.').replace(/[^\d.]/g, ''));
+                                cat = m[2].trim();
+                            } else {
+                                // Формат: "Sales: 100" або "2024: 150" (категорія спочатку)
+                                cat = m[1].trim();
+                                val = parseFloat(m[2].replace(',', '.').replace(/[^\d.]/g, ''));
+                            }
+                            
+                            if (cat && !isNaN(val) && val > 0) {
+                                // Перевіряємо чи це рік
+                                const isYear = /^\d{4}$/.test(cat) && parseInt(cat) >= 1900 && parseInt(cat) <= 2100;
+                                if (isYear) hasYears = true;
+                                
+                                extractedData.push({ 
+                                    cat, 
+                                    val,
+                                    year: isYear ? cat : null
+                                });
+                            }
+                        });
+                        if (extractedData.length > 0) break;
+                    }
+                    
+                    if (extractedData.length > 0) {
+                        console.log(`✅ Витягнуто ${extractedData.length} пар даних через regex`);
+                        
+                        // Якщо роки не знайдені в LLM відповіді, витягуємо з оригінального тексту
+                        if (!hasYears) {
+                            // Спробуємо кілька патернів для витягування рік-значення
+                            const yearValuePairs = [];
+                            
+                            // Патерн 1: Загальний гнучкий патерн для років з числами
+                            const generalPattern = /(\d{4})[^\d]{0,50}?(\d+(?:[,.]\d+)?)/g;
+                            const generalMatches = [...text.matchAll(generalPattern)];
+                            
+                            generalMatches.forEach(m => {
+                                const year = m[1];
+                                const yearNum = parseInt(year);
+                                
+                                // Перевіряємо чи це справді рік (1900-2100)
+                                if (yearNum >= 1900 && yearNum <= 2100) {
+                                    let value = parseFloat(m[2].replace(',', '.'));
+                                    
+                                    // Перевіряємо множники в контексті (50 символів навколо)
+                                    const contextStart = Math.max(0, m.index - 20);
+                                    const contextEnd = Math.min(text.length, m.index + m[0].length + 30);
+                                    const context = text.substring(contextStart, contextEnd);
+                                    
+                                    if (/тис(?:яч)?/i.test(context)) value *= 1000;
+                                    if (/млн/i.test(context)) value *= 1000000;
+                                    if (/млрд/i.test(context)) value *= 1000000000;
+                                    
+                                    // Уникаємо дублікатів та нереалістичних значень
+                                    if (!yearValuePairs.some(p => p.year === year) && value > 0 && value < 1e12) {
+                                        yearValuePairs.push({
+                                            cat: year,
+                                            val: value,
+                                            year: year
+                                        });
+                                    }
+                                }
+                            });
+                            
+                            if (yearValuePairs.length > 0) {
+                                hasYears = true;
+                                extractedData.length = 0; // Очищуємо попередні дані
+                                extractedData.push(...yearValuePairs);
+                                console.log(`📅 Витягнуто ${extractedData.length} пар рік-значення з оригінального тексту`);
+                            }
+                        }
+                        
+                        console.log(`📅 Виявлено роки: ${hasYears}`);
+                        console.log('📊 Фінальні дані:', extractedData);
+                        
+                        // Створюємо JSON структуру з правильним типом
+                        const dataObj = {
+                            data: extractedData.map(item => ({
+                                category: item.cat,
+                                value: item.val,
+                                year: item.year
+                            })),
+                            type: hasYears ? 'year' : 'category',
+                            title: hasYears ? 'Дані за роками' : 'Дані за категоріями'
+                        };
+                        
+                        jsonMatch = [JSON.stringify(dataObj)];
+                    } else {
+                        console.error('❌ Не вдалося витягти дані з відповіді LLM');
+                        // Повертаємо порожній результат замість fallback до парсера
+                        return {
+                            type: 'bar',
+                            categories: ['Помилка'],
+                            values: [0],
+                            title: `Модель ${currentNlpModel.split('/')[1]} не змогла обробити дані`,
+                            metadata: { error: true, modelName: currentNlpModel }
+                        };
+                    }
+                }
+                
+                if (jsonMatch) {
+                    try {
+                        let parsed = JSON.parse(jsonMatch[0]);
+                        
+                        // Якщо отримали масив, спробуємо його обробити
+                        if (Array.isArray(parsed)) {
+                            // Перевіряємо різні можливі формати масиву
+                            if (parsed.length > 0) {
+                                const firstItem = parsed[0];
+                                
+                                // Формат: [{"label": "name", "value": number}] або [{"cat": "name", "val": number}]
+                                if (typeof firstItem === 'object' && firstItem !== null && 
+                                    (firstItem.label || firstItem.cat) && 
+                                    (firstItem.value !== undefined || firstItem.val !== undefined)) {
+                                    parsed = { 
+                                        data: parsed.map(item => ({
+                                            category: item.label || item.cat || item.name || 'Категорія',
+                                            value: parseFloat(item.value || item.val) || 0
+                                        })), 
+                                        type: 'category', 
+                                        title: 'Дані з LLM моделі' 
+                                    };
+                                    console.log('✅ LLM згенерував масив, конвертовано в структуру');
+                                } else {
+                                    // Невідомий формат масиву - використовуємо regex на оригінальному тексті
+                                    console.warn('⚠️ Невідомий формат масиву від LLM:', firstItem);
+                                    console.log('🔄 Спробуємо витягти дані з оригінального тексту');
+                                    // Продовжуємо до regex витягування замість помилки
+                                }
+                            } else {
+                                console.error('❌ Порожній масив від LLM');
+                                return {
+                                    type: 'bar',
+                                    categories: ['Немає даних'],
+                                    values: [0],
+                                    title: `Модель ${currentNlpModel.split('/')[1]} не згенерувала дані`,
+                                    metadata: { error: true, modelName: currentNlpModel }
+                                };
+                            }
+                        }
+                        
+                        if (parsed.data && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                            // Групуємо дані за роками якщо вони є
+                            const yearData = {};
+                            parsed.data.forEach(item => {
+                                const year = item.year || (item.category && /(19|20)\d{2}/.test(item.category) ? item.category : null);
+                                const value = parseFloat(item.value) || 0;
+                                
+                                if (year) {
+                                    if (!yearData[year]) {
+                                        yearData[year] = 0;
+                                    }
+                                    yearData[year] += value;
+                                }
+                            });
+                            
+                            let categories, values;
+                            
+                            if (Object.keys(yearData).length > 0) {
+                                // Сортуємо за роками
+                                const sorted = Object.entries(yearData)
+                                    .sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+                                categories = sorted.map(([year]) => year);
+                                values = sorted.map(([, val]) => val);
+                            } else {
+                                categories = parsed.data.map(item => item.category || 'Категорія');
+                                values = parsed.data.map(item => parseFloat(item.value) || 0);
+                            }
+                            
+                            // Визначаємо тип візуалізації
+                            let vizType = 'bar';
+                            if (parsed.type === 'year' || parsed.type === 'month' || Object.keys(yearData).length > 0) {
+                                vizType = 'line';
+                            } else if (parsed.type === 'category' && values.length === 3) {
+                                vizType = 'pie';
+                            } else if (values.length > 5) {
+                                vizType = 'line';
+                            }
+                            
+                            console.log('✅ LLM успішно розпарсив дані:', { categories, values, type: vizType });
+                            console.log(`🎯 Модель: ${currentNlpModel}`);
+                            
+                            return {
+                                type: vizType,
+                                categories: categories,
+                                values: values,
+                                title: parsed.title || `Дані від ${currentNlpModel.split('/')[1] || 'LLM'}`,
+                                metadata: {
+                                    isTimeSeries: parsed.type === 'year' || parsed.type === 'month' || Object.keys(yearData).length > 0,
+                                    timeType: parsed.type || (Object.keys(yearData).length > 0 ? 'year' : null),
+                                    usedLLM: true,
+                                    modelName: currentNlpModel,
+                                    hasPercentages: false
+                                }
+                            };
+                        }
+                    } catch (parseError) {
+                        console.error('❌ Помилка парсингу JSON від LLM:', parseError);
+                        console.log('Відповідь:', responseText.substring(0, 200));
+                        return {
+                            type: 'bar',
+                            categories: ['Помилка парсингу'],
+                            values: [0],
+                            title: `Модель ${currentNlpModel.split('/')[1]} згенерувала невалідний JSON`,
+                            metadata: { error: true, modelName: currentNlpModel }
+                        };
+                    }
+                }
+                
+                // Якщо не вдалося розпарсити взагалі
+                console.error('❌ LLM не повернув валідний JSON і regex не спрацював');
+                return {
+                    type: 'bar',
+                    categories: ['Помилка обробки'],
+                    values: [0],
+                    title: `Модель ${currentNlpModel.split('/')[1]} не змогла обробити текст`,
+                    metadata: { error: true, modelName: currentNlpModel }
+                };
+                
+            } catch (error) {
+                console.error('❌ Критична помилка обробки через LLM:', error);
+                return {
+                    type: 'bar',
+                    categories: ['Критична помилка'],
+                    values: [0],
+                    title: `Модель ${currentNlpModel.split('/')[1]} викликала помилку: ${error.message}`,
+                    metadata: { error: true, modelName: currentNlpModel }
+                };
+            }
+        }
+
+        // Покращений базовий парсинг (розпізнає роки та групує дані)
+        function analyzeDataBasic(text) {
+            const yearData = {};
+            const monthData = {};
+            
+            const normalizedText = text.replace(/\s+/g, ' ').trim();
+            const lowerText = normalizedText.toLowerCase();
+            
+            const monthsUkr = {
+                'січень': 1, 'січня': 1, 'січні': 1,
+                'лютий': 2, 'лютого': 2, 'лютому': 2,
+                'березень': 3, 'березня': 3, 'березні': 3,
+                'квітень': 4, 'квітня': 4, 'квітні': 4,
+                'травень': 5, 'травня': 5, 'травні': 5,
+                'червень': 6, 'червня': 6, 'червні': 6,
+                'липень': 7, 'липня': 7, 'липні': 7,
+                'серпень': 8, 'серпня': 8, 'серпні': 8,
+                'вересень': 9, 'вересня': 9, 'вересні': 9,
+                'жовтень': 10, 'жовтня': 10, 'жовтні': 10,
+                'листопад': 11, 'листопада': 11, 'листопаді': 11,
+                'грудень': 12, 'грудня': 12, 'грудні': 12
+            };
+            
+            const monthNames = {
+                1: 'Січень',
+                2: 'Лютий',
+                3: 'Березень',
+                4: 'Квітень',
+                5: 'Травень',
+                6: 'Червень',
+                7: 'Липень',
+                8: 'Серпень',
+                9: 'Вересень',
+                10: 'Жовтень',
+                11: 'Листопад',
+                12: 'Грудень'
+            };
+            
+            function parseNumber(numStr) {
+                if (!numStr) return 0;
+                
+                let cleaned = numStr.replace(/\s+/g, '').replace(',', '.');
+                let multiplier = 1;
+                
+                if (/мільйон[іа]?/i.test(numStr)) {
+                    multiplier = 1000000;
+                    cleaned = cleaned.replace(/мільйон[іа]?/i, '');
+                } else if (/тис(?:яч[іа])?|тис\./i.test(numStr)) {
+                    multiplier = 1000;
+                    cleaned = cleaned.replace(/тис(?:яч[іа])?|тис\./i, '');
+                } else if (/млн/i.test(numStr)) {
+                    multiplier = 1000000;
+                    cleaned = cleaned.replace(/млн/i, '');
+                } else if (/млрд/i.test(numStr)) {
+                    multiplier = 1000000000;
+                    cleaned = cleaned.replace(/млрд/i, '');
+                }
+                
+                const num = parseFloat(cleaned) || 0;
+                return num * multiplier;
+            }
+            
+            // Перевірка років - покращені патерни
+            const yearPattern = /(у|в|за)\s*(20\d{2}|\d{4})\s*(?:році|рік|року|р\.?)?\s*(?:було)?\s*(?:продано|прогнозується|прогноз|зафіксовано|становив|становить)?\s*(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|мільйон[іа]?))?(?:\s*(?:одиниць|грн|uah))?)|(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|мільйон[іа]?))?)\s*(?:за|у|в|на)\s*(20\d{2}|\d{4})\s*(?:рік|року|році)?|(20\d{2}|\d{4})\s*(?:рік|року|році|р\.?)?[:\s-]+(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|мільйон[іа]?))?)/gi;
+            
+            let match;
+            while ((match = yearPattern.exec(normalizedText)) !== null) {
+                let year, value;
+                
+                if (match[2] && match[3]) {
+                    year = match[2];
+                    value = parseNumber(match[3]);
+                } else if (match[4] && match[5]) {
+                    year = match[5];
+                    value = parseNumber(match[4]);
+                } else if (match[6] && match[7]) {
+                    year = match[6];
+                    value = parseNumber(match[7]);
+                }
+                
+                if (year && year.length === 4 && !isNaN(value) && value > 0) {
+                    if (!yearData[year]) {
+                        yearData[year] = 0;
+                    }
+                    yearData[year] += value;
+                }
+            }
+            
+            if (Object.keys(yearData).length > 0) {
+                const sorted = Object.entries(yearData).sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+                return {
+                    type: 'line',
+                    categories: sorted.map(([year]) => year),
+                    values: sorted.map(([, val]) => Math.round(val * 100) / 100),
+                    title: 'Дані за роками',
+                    metadata: { isTimeSeries: true, timeType: 'year' }
+                };
+            }
+            
+            // Перевірка місяців - покращені патерни
+            const monthPattern = /(у|в)\s*(січні|січня|лютому|лютого|березні|березня|квітні|квітня|травні|травня|червні|червня|липні|липня|серпні|серпня|вересні|вересня|жовтні|жовтня|листопаді|листопада|грудні|грудня)\s*(?:продажі)?\s*(?:склали|було|зафіксовано)?\s*[-–—]*\s*(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд))?(?:\s*грн)?)/gi;
+            
+            while ((match = monthPattern.exec(normalizedText)) !== null) {
+                const monthStr = match[2];
+                const value = parseNumber(match[3]);
+                
+                if (monthStr) {
+                    const monthLower = monthStr.toLowerCase();
+                    const monthNum = monthsUkr[monthLower];
+                    
+                    if (monthNum && !isNaN(value) && value > 0) {
+                        const monthName = monthNames[monthNum];
+                        if (!monthData[monthName]) {
+                            monthData[monthName] = { num: monthNum, value: 0 };
+                        }
+                        monthData[monthName].value += value;
+                    }
+                }
+            }
+            
+            if (Object.keys(monthData).length > 0) {
+                const sorted = Object.entries(monthData).sort((a, b) => a[1].num - b[1].num);
+                return {
+                    type: 'line',
+                    categories: sorted.map(([name]) => name),
+                    values: sorted.map(([, data]) => Math.round(data.value * 100) / 100),
+                    title: 'Дані за місяцями',
+                    metadata: { isTimeSeries: true, timeType: 'month' }
+                };
+            }
+            
+            // Категорії
+            const categoryPattern = /([а-яА-ЯіІїЇєЄґҐa-zA-Z][а-яА-ЯіІїЇєЄґҐa-zA-Z\s]{1,30})\s*[:\-–—]\s*(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|%))?)(?:\s*грн)?/g;
+            
+            const foundCategories = new Map();
+            let hasPercentages = false;
+            
+            while ((match = categoryPattern.exec(normalizedText)) !== null) {
+                let cat = match[1].trim().replace(/\s+/g, ' ');
+                const valStr = match[2];
+                const val = parseNumber(valStr);
+                
+                if (/%/.test(valStr)) {
+                    hasPercentages = true;
+                }
+                
+                if (/(19|20)\d{2}/.test(cat) || monthsUkr[cat.toLowerCase()]) {
+                    continue;
+                }
+                
+                cat = cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase();
+                
+                if (cat.length > 1 && !isNaN(val) && val > 0) {
+                    if (!foundCategories.has(cat)) {
+                        foundCategories.set(cat, 0);
+                    }
+                    foundCategories.set(cat, foundCategories.get(cat) + val);
+                }
+            }
+            
+            if (foundCategories.size > 0) {
+                const sortedCategories = Array.from(foundCategories.entries()).sort((a, b) => b[1] - a[1]);
+                const cats = sortedCategories.map(([cat]) => cat);
+                const vals = sortedCategories.map(([, val]) => Math.round(val * 100) / 100);
+                
+                const usePie = hasPercentages && cats.length === 3;
+                return {
+                    type: usePie ? 'pie' : 'bar',
+                    categories: cats,
+                    values: vals,
+                    title: 'Дані за категоріями',
+                    metadata: { isCategory: true, hasPercentages }
+                };
+            }
+            
+            // Прості числа
+            const simpleNumbers = normalizedText.match(/\d+(?:[,.]\d+)?/g) || [];
+            if (simpleNumbers.length > 0) {
+                const numValues = simpleNumbers.map(n => parseNumber(n)).filter(v => v > 0);
+                
+                if (numValues.length > 0) {
+                    const cats = numValues.map((_, i) => `Елемент ${i + 1}`);
+                    return {
+                        type: numValues.length > 5 ? 'line' : 'bar',
+                        categories: cats,
+                        values: numValues.map(v => Math.round(v * 100) / 100),
+                        title: 'Числові дані',
+                        metadata: { isNumeric: true }
+                    };
+                }
+            }
+            
+            return {
+                type: 'bar',
+                categories: ['Немає даних'],
+                values: [0],
+                title: 'Дані не знайдено',
+                metadata: {}
+            };
+        }
+
+        // Перезавантаження моделі
+        async function reloadModel(modelName) {
+            if (isRecording) {
+                showWarning('Спочатку зупиніть запис перед зміною моделі');
+                return;
+            }
+            
+            try {
+                updateStatus('Завантаження бібліотек...', 'processing');
+                updateProgress(0.1, 'Підготовка...');
+                
+                const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+                
+                // Перехоплюємо fetch для відстеження прогресу
+                const originalFetch = window.fetch;
+                setupFetchInterceptor(originalFetch);
+                
+                await loadModel(pipeline, modelName, originalFetch);
+                
+            } catch (error) {
+                console.error('Помилка перезавантаження моделі:', error);
+                showError('Помилка завантаження моделі', error.message);
+                updateProgress(0);
+            }
+        }
+
+        // Налаштування перехоплення fetch для прогресу
+        function setupFetchInterceptor(originalFetch) {
+            let downloadProgress = 0.15;
+            let totalDownloaded = 0;
+            let totalExpected = 0;
+            let currentFileName = '';
+            let fileIndex = 0;
+            const fileProgress = {};
+            
+            window.fetch = async function(...args) {
+                try {
+                    const url = args[0];
+                    
+                    // Перевіряємо на CORS помилки
+                    if (typeof url === 'string' && url.startsWith('file://')) {
+                        throw new Error(`CORS помилка: не можна завантажити з file:// протоколу. Використовуйте локальний сервер.`);
+                    }
+                    
+                    const response = await originalFetch.apply(this, args);
+                    
+                    // Перевіряємо статус відповіді
+                    if (!response.ok) {
+                        console.error(`❌ HTTP помилка для URL: ${url}`);
+                        console.error(`   Статус: ${response.status} ${response.statusText}`);
+                        console.error(`   Заголовки:`, Object.fromEntries(response.headers.entries()));
+                        
+                        if (response.status === 404) {
+                            console.error(`   ДІАГНОСТИКА 404:`);
+                            console.error(`   - Файл не знайдено: ${url}`);
+                            console.error(`   - Можливо, модель має іншу структуру файлів`);
+                            console.error(`   - Або файл знаходиться в іншій папці`);
+                        } else if (response.status === 401) {
+                            console.error(`   ДІАГНОСТИКА 401:`);
+                            console.error(`   - Потрібна авторизація для доступу до моделі`);
+                            console.error(`   - Модель може бути приватною або обмеженою`);
+                        }
+                        
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                    // Перевіряємо, чи це завантаження моделі
+                    if (typeof url === 'string' && (
+                        url.includes('huggingface.co') || 
+                        url.includes('onnx') || 
+                        url.includes('.bin') || 
+                        url.includes('.json') ||
+                        url.includes('Xenova') ||
+                        url.includes('onnx-community')
+                    )) {
+                        const contentLength = response.headers.get('content-length');
+                        if (contentLength) {
+                            fileIndex++;
+                            currentFileName = url.split('/').pop() || `файл ${fileIndex}`;
+                            const totalSize = parseInt(contentLength, 10);
+                            totalExpected += totalSize;
+                            fileProgress[currentFileName] = { loaded: 0, total: totalSize };
+                            
+                            // Логуємо завантаження файлів для діагностики
+                            console.log(`📥 Завантаження файлу моделі: ${currentFileName}`);
+                            console.log(`   Розмір: ${formatBytes(totalSize)}`);
+                            console.log(`   URL: ${url}`);
+                            console.log(`   Прогрес: ${fileIndex} файл(ів)`);
+                            
+                            // Читаємо дані з відстеженням прогресу
+                            const reader = response.body.getReader();
+                            const chunks = [];
+                            let loaded = 0;
+                            
+                            while (true) {
+                                const { done, value } = await reader.read();
+                                if (done) break;
+                                
+                                chunks.push(value);
+                                loaded += value.length;
+                                totalDownloaded += value.length;
+                                fileProgress[currentFileName].loaded = loaded;
+                                
+                                // Оновлюємо прогрес
+                                const overallProgress = 0.15 + (totalDownloaded / Math.max(totalExpected, 1)) * 0.75;
+                                downloadProgress = Math.min(overallProgress, 0.9);
+                                
+                                updateProgress(
+                                    downloadProgress,
+                                    `Завантаження: ${currentFileName} (${formatBytes(loaded)} / ${formatBytes(totalSize)})`
+                                );
+                            }
+                            
+                            console.log(`✅ Файл завантажено: ${currentFileName}`);
+                            console.log(`   Завантажено: ${formatBytes(loaded)} / ${formatBytes(totalSize)}`);
+                            console.log(`   Відсоток: ${((loaded / totalSize) * 100).toFixed(2)}%`);
+                            
+                            // Створюємо новий Response
+                            const allChunks = new Uint8Array(loaded);
+                            let position = 0;
+                            for (const chunk of chunks) {
+                                allChunks.set(chunk, position);
+                                position += chunk.length;
+                            }
+                            
+                            return new Response(allChunks, {
+                                headers: response.headers,
+                                status: response.status,
+                                statusText: response.statusText
+                            });
+                        }
+                    }
+                    
+                    return response;
+                } catch (fetchError) {
+                    console.error('=== ПОМИЛКА FETCH ===');
+                    console.error('URL:', url);
+                    console.error('Помилка:', fetchError);
+                    console.error('Тип помилки:', fetchError.constructor.name);
+                    console.error('Повідомлення:', fetchError.message);
+                    
+                    if (fetchError.message && fetchError.message.includes('404')) {
+                        console.error('ДЕТАЛЬНА ДІАГНОСТИКА 404:');
+                        console.error('  - Файл не знайдено на сервері');
+                        console.error('  - Можливі причини:');
+                        console.error('    1. Модель має іншу структуру файлів');
+                        console.error('    2. Файл знаходиться в іншій папці');
+                        console.error('    3. Модель не конвертована в ONNX');
+                        console.error('    4. Модель не існує або видалена');
+                        console.error('  - Спробуйте іншу модель або перевірте на Hugging Face');
+                    }
+                    
+                    if (fetchError.message.includes('CORS') || fetchError.message.includes('file://')) {
+                        throw new Error(
+                            'CORS помилка: Браузер блокує завантаження моделей через file:// протокол.\n\n' +
+                            'Рішення:\n' +
+                            '1. Запустіть локальний сервер:\n' +
+                            '   python -m http.server 8000\n' +
+                            '   або\n' +
+                            '   npx serve\n\n' +
+                            '2. Відкрийте http://localhost:8000/demo.html'
+                        );
+                    }
+                    throw fetchError;
+                }
+            };
+        }
+
+        // Оновлення статусу
+        function updateStatus(message, className = '') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status ' + className;
+        }
+
+        // Перемикання запису
+        async function toggleRecording() {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                await stopRecording();
+            }
+        }
+
+        // Початок запису
+        async function startRecording() {
+            // Перевіряємо, чи завантажена модель Whisper
+            if (!window.pipeline) {
+                showError(
+                    'Модель не завантажена',
+                    'Будь ласка, зачекайте завершення завантаження моделі Whisper або перезавантажте сторінку.',
+                    'Модель розпізнавання мови (Whisper) ще не готова до роботи.'
+                );
+                updateStatus('Модель не завантажена. Зачекайте або перезавантажте сторінку.', 'error');
+                return;
+            }
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        channelCount: 1,
+                        sampleRate: 16000,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    } 
+                });
+                
+                // Використовуємо webm для кращої підтримки
+                const options = { mimeType: 'audio/webm' };
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options.mimeType = 'audio/webm;codecs=opus';
+                    if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                        options.mimeType = '';
+                    }
+                }
+                
+                mediaRecorder = new MediaRecorder(stream, options);
+                audioChunks = [];
+                accumulatedTranscript = '';
+                
+                // Очищаємо попередній текст
+                document.getElementById('transcriptText').textContent = '';
+                document.getElementById('transcriptText').classList.add('streaming');
+
+                // Обробка частин аудіо для streaming transcription
+                const chunkChunks = [];
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                        chunkChunks.push(event.data);
+
+                        // Обробляємо частини аудіо для онлайн розпізнавання
+                        // Використовуємо setTimeout щоб не блокувати головний потік
+                        if (!processingChunks && chunkChunks.length > 0) {
+                            processingChunks = true;
+                            const chunkBlob = new Blob(chunkChunks.splice(0), { type: 'audio/webm' });
+
+                            // Відкладаємо обробку на наступний tick event loop
+                            setTimeout(() => {
+                                processAudioChunk(chunkBlob).finally(() => {
+                                    processingChunks = false;
+                                });
+                            }, 0);
+                        }
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    document.getElementById('transcriptText').classList.remove('streaming');
+                    
+                    // Обробляємо останні частини
+                    if (chunkChunks.length > 0) {
+                        const finalBlob = new Blob(chunkChunks, { type: 'audio/webm' });
+                        await processAudioChunk(finalBlob);
+                    }
+
+                    // Фінальна обробка всього аудіо
+                    await processAudio();
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                // Запускаємо запис з інтервалами для streaming
+                mediaRecorder.start(3000); // Отримуємо дані кожні 3 секунди
+                isRecording = true;
+                
+                const btn = document.getElementById('recordBtn');
+                btn.textContent = '⏹️ Зупинити запис';
+                btn.classList.add('recording');
+                
+                updateStatus('🔴 Запис триває...', 'processing');
+            } catch (error) {
+                console.error('Помилка доступу до мікрофона:', error);
+                updateStatus('Помилка доступу до мікрофона', 'error');
+            }
+        }
+
+        // Зупинка запису
+        async function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                const btn = document.getElementById('recordBtn');
+                btn.textContent = '🎤 Почати запис';
+                btn.classList.remove('recording');
+                
+                updateStatus('Обробка аудіо...', 'processing');
+            }
+        }
+
+        // Конвертація аудіо в правильний формат
+        async function audioToFloat32Array(audioBlob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    audioContext.decodeAudioData(reader.result)
+                        .then(audioBuffer => {
+                            // Отримуємо моно канал
+                            const channelData = audioBuffer.getChannelData(0);
+                            resolve(channelData);
+                        })
+                        .catch(reject);
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(audioBlob);
+            });
+        }
+
+        // Обробка частини аудіо для streaming
+        async function processAudioChunk(audioBlob) {
+            try {
+                if (!window.pipeline || audioBlob.size < 1000) {
+                    return; // Пропускаємо дуже маленькі частини
+                }
+                
+                // Конвертація аудіо в Float32Array
+                let audioData;
+                try {
+                    audioData = await audioToFloat32Array(audioBlob);
+                } catch (error) {
+                    console.warn('Помилка обробки частини аудіо:', error);
+                    return;
+                }
+                
+                if (!audioData || audioData.length < 1600) {
+                    return; // Пропускаємо дуже короткі частини
+                }
+                
+                // Розпізнавання мови для частини
+                try {
+                    // Додаємо невелику затримку перед важкою операцією
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                    
+                    const result = await window.pipeline(audioData, {
+                        language: 'uk',
+                        task: 'transcribe',
+                        return_timestamps: false,
+                        chunk_length_s: 30,
+                        stride_length_s: 5,
+                    });
+                    
+                    if (result && result.text) {
+                        const newText = result.text.trim();
+                        if (newText.length > 0 && !newText.match(/^\[.*\]$/)) {
+                            // Додаємо новий текст до накопиченого (фільтруємо [грає] тощо)
+                            accumulatedTranscript += (accumulatedTranscript ? ' ' : '') + newText;
+                            
+                            // Оновлюємо відображення в наступному кадрі
+                            requestAnimationFrame(() => {
+                                const transcriptEl = document.getElementById('transcriptText');
+                                transcriptEl.innerHTML = accumulatedTranscript + ' <span class="streaming-indicator">▋</span>';
+                                transcriptEl.scrollTop = transcriptEl.scrollHeight;
+                            });
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Помилка розпізнавання частини:', error);
+                }
+            } catch (error) {
+                console.warn('Помилка обробки частини аудіо:', error);
+            }
+        }
+
+        // Обробка аудіо (фінальна)
+        async function processAudio() {
+            try {
+                if (!window.pipeline) {
+                    throw new Error('Модель не завантажена. Перезавантажте сторінку.');
+                }
+                
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                
+                if (audioBlob.size === 0) {
+                    throw new Error('Аудіо файл порожній. Спробуйте записати знову.');
+                }
+                
+                updateStatus('Розпізнавання мови...', 'processing');
+                
+                // Конвертація аудіо в Float32Array
+                let audioData;
+                try {
+                    audioData = await audioToFloat32Array(audioBlob);
+                } catch (audioError) {
+                    throw new Error('Помилка обробки аудіо: ' + audioError.message);
+                }
+                
+                if (!audioData || audioData.length === 0) {
+                    throw new Error('Не вдалося обробити аудіо. Спробуйте записати знову.');
+                }
+                
+                // Розпізнавання мови
+                let result;
+                try {
+                    result = await window.pipeline(audioData, {
+                        language: 'uk',
+                        task: 'transcribe',
+                        chunk_length_s: 30,
+                        stride_length_s: 5,
+                    });
+                } catch (recognitionError) {
+                    throw new Error('Помилка розпізнавання мови: ' + recognitionError.message);
+                }
+                
+                if (!result || !result.text) {
+                    throw new Error('Не вдалося розпізнати мову. Спробуйте говорити чіткіше.');
+                }
+                
+                const transcript = result.text.trim();
+                
+                // Фільтруємо нерелевантні результати Whisper
+                const invalidPatterns = [
+                    /^\[.*\]$/,  // [грає], [музика], [аплодисменти] тощо
+                    /^\(.*\)$/,  // (музика), (шум) тощо
+                    /^[\s\.\,\-]+$/,  // тільки пробіли та розділові знаки
+                ];
+                
+                const isInvalid = invalidPatterns.some(pattern => pattern.test(transcript));
+                
+                if (transcript.length === 0 || isInvalid) {
+                    throw new Error('Текст не розпізнано. Можливі причини:\n' +
+                        '- Whisper розпізнав аудіо як музику або шум\n' +
+                        '- Говоріть чіткіше та голосніше\n' +
+                        '- Перевірте чи працює мікрофон\n' +
+                        '- Спробуйте говорити українською мовою');
+                }
+                
+                // Використовуємо накопичений текст або фінальний результат
+                const finalTranscript = transcript || accumulatedTranscript;
+                const transcriptEl = document.getElementById('transcriptText');
+                transcriptEl.textContent = finalTranscript;
+                transcriptEl.style.color = ''; // Скидаємо колір
+                accumulatedTranscript = finalTranscript; // Зберігаємо для візуалізації
+                clearErrors(); // Очищаємо попередні помилки при успішному розпізнаванні
+                
+                updateStatus('Аналіз даних та створення візуалізації...', 'processing');
+                
+                // Аналіз тексту та створення візуалізації
+                await createVisualization(finalTranscript);
+                
+                updateStatus('Візуалізація створена!', '');
+                
+            } catch (error) {
+                console.error('Помилка обробки:', error);
+                showError(
+                    'Помилка обробки аудіо',
+                    error.message,
+                    error.stack
+                );
+                updateStatus('Помилка обробки: ' + error.message, 'error');
+            }
+        }
+
+        // Аналіз тексту та визначення типу даних (використовує LLM)
+        async function analyzeData(text) {
+            // Використовуємо LLM для витягування структурованих даних
+            return await extractStructuredData(text);
+        }
+
+        // Відображення процесу прийняття рішень
+        function displayDecisionProcess(recommendation) {
+            const container = document.getElementById('decisionProcess');
+            const stepsContainer = document.getElementById('decisionSteps');
+            
+            container.style.display = 'block';
+            stepsContainer.innerHTML = '';
+            
+            recommendation.recommendations.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'decision-step' + (step.selected ? ' selected' : '');
+                
+                stepDiv.innerHTML = `
+                    <h4>
+                        <span class="step-number">${step.step}</span>
+                        ${step.title}
+                    </h4>
+                    <div class="description">${step.description}</div>
+                    <div class="decision">💡 ${step.decision}</div>
+                `;
+                
+                stepsContainer.appendChild(stepDiv);
+                
+                // Анімація появи
+                setTimeout(() => {
+                    stepDiv.style.opacity = '0';
+                    stepDiv.style.transition = 'opacity 0.3s';
+                    setTimeout(() => {
+                        stepDiv.style.opacity = '1';
+                    }, 50);
+                }, index * 200);
+            });
+        }
+
+        // Створення візуалізації
+        async function createVisualization(text) {
+            document.getElementById('loading').classList.remove('hidden');
+            
+            // Невелика затримка для плавності
+            await new Promise(resolve => setTimeout(resolve, 300));
+            
+            const data = await analyzeData(text);
+            
+            // Використовуємо систему рекомендацій
+            const recommendation = recommendVisualization({
+                categories: data.categories,
+                values: data.values,
+                metadata: data.metadata || {}
+            });
+            
+            // Відображаємо процес прийняття рішень
+            displayDecisionProcess(recommendation);
+            
+            // Використовуємо рекомендований тип, але дані з analyzeData
+            const visualizationType = recommendation.type;
+            const visualizationConfig = recommendation.visualization;
+            
+            // Оновлюємо дані з правильними категоріями та значеннями
+            const finalData = {
+                ...data,
+                type: visualizationType,
+                title: data.title || visualizationConfig.name
+            };
+            
+            let option = {};
+            
+            switch (visualizationType) {
+                case 'bar':
+                    option = {
+                        title: {
+                            text: finalData.title,
+                            left: 'center',
+                            textStyle: {
+                                fontSize: 20,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            axisPointer: {
+                                type: 'shadow'
+                            }
+                        },
+                        xAxis: {
+                            type: 'category',
+                            data: finalData.categories,
+                            axisLabel: {
+                                rotate: finalData.categories.some(c => c.length > 10) ? 45 : 0,
+                                interval: 0
+                            }
+                        },
+                        yAxis: {
+                            type: 'value'
+                        },
+                        series: [{
+                            name: 'Значення',
+                            type: 'bar',
+                            data: finalData.values,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#667eea' },
+                                    { offset: 1, color: '#764ba2' }
+                                ])
+                            },
+                            label: {
+                                show: true,
+                                position: 'top'
+                            }
+                        }]
+                    };
+                    break;
+                    
+                case 'line':
+                    option = {
+                        title: {
+                            text: finalData.title,
+                            left: 'center',
+                            textStyle: {
+                                fontSize: 20,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'axis'
+                        },
+                        xAxis: {
+                            type: 'category',
+                            data: finalData.categories,
+                            axisLabel: {
+                                rotate: finalData.categories.some(c => c.length > 10) ? 45 : 0,
+                                interval: 0
+                            }
+                        },
+                        yAxis: {
+                            type: 'value'
+                        },
+                        series: [{
+                            name: 'Значення',
+                            type: 'line',
+                            data: finalData.values,
+                            smooth: true,
+                            lineStyle: {
+                                color: '#667eea',
+                                width: 3
+                            },
+                            itemStyle: {
+                                color: '#764ba2'
+                            },
+                            areaStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: 'rgba(102, 126, 234, 0.3)' },
+                                    { offset: 1, color: 'rgba(118, 75, 162, 0.1)' }
+                                ])
+                            },
+                            label: {
+                                show: true,
+                                position: 'top'
+                            }
+                        }]
+                    };
+                    break;
+                    
+                case 'pie':
+                    option = {
+                        title: {
+                            text: finalData.title,
+                            left: 'center',
+                            textStyle: {
+                                fontSize: 20,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'item',
+                            formatter: '{a} <br/>{b}: {c} ({d}%)'
+                        },
+                        legend: {
+                            orient: 'vertical',
+                            left: 'left',
+                            top: 'middle'
+                        },
+                        series: [{
+                            name: 'Значення',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: {
+                                borderRadius: 10,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: {
+                                show: true,
+                                formatter: '{b}: {c}\n({d}%)'
+                            },
+                            emphasis: {
+                                label: {
+                                    show: true,
+                                    fontSize: 16,
+                                    fontWeight: 'bold'
+                                }
+                            },
+                            data: finalData.categories.map((cat, i) => ({
+                                value: finalData.values[i],
+                                name: cat
+                            }))
+                        }]
+                    };
+                    break;
+                    
+                default:
+                    option = {
+                        title: {
+                            text: 'Немає даних для візуалізації',
+                            left: 'center'
+                        }
+                    };
+            }
+            
+            chart.setOption(option, true);
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        // Перемикання режиму введення
+        function switchInputMode(mode) {
+            inputMode = mode;
+            
+            if (mode === 'voice') {
+                document.getElementById('voiceInputContainer').style.display = 'block';
+                document.getElementById('textInputContainer').style.display = 'none';
+                document.getElementById('voiceModeBtn').style.background = '#28a745';
+                document.getElementById('voiceModeBtn').style.color = 'white';
+                document.getElementById('textModeBtn').style.background = '#6c757d';
+                document.getElementById('textModeBtn').style.color = 'white';
+            } else {
+                document.getElementById('voiceInputContainer').style.display = 'none';
+                document.getElementById('textInputContainer').style.display = 'block';
+                document.getElementById('textModeBtn').style.background = '#667eea';
+                document.getElementById('textModeBtn').style.color = 'white';
+                document.getElementById('voiceModeBtn').style.background = '#6c757d';
+                document.getElementById('voiceModeBtn').style.color = 'white';
+                
+                // Фокус на текстове поле
+                document.getElementById('manualTextInput').focus();
+            }
+        }
+
+        // Обробка вручну введеного тексту
+        async function processManualText() {
+            const text = document.getElementById('manualTextInput').value.trim();
+            
+            if (!text) {
+                showWarning('Будь ласка, введіть текст для обробки');
+                return;
+            }
+            
+            try {
+                // Оновлюємо текст у полі розпізнавання (для консистентності)
+                document.getElementById('transcriptText').textContent = text;
+                document.getElementById('transcriptText').classList.remove('streaming');
+                
+                updateStatus('Аналіз даних та створення візуалізації...', 'processing');
+                
+                // Аналіз тексту та створення візуалізації
+                await createVisualization(text);
+                
+                updateStatus('Візуалізація створена!', '');
+                clearErrors();
+                
+            } catch (error) {
+                console.error('Помилка обробки тексту:', error);
+                showError(
+                    'Помилка обробки тексту',
+                    error.message,
+                    error.stack
+                );
+                updateStatus('Помилка обробки: ' + error.message, 'error');
+            }
+        }
+
+        // Очищення всього
+        function clearAll() {
+            if (inputMode === 'voice') {
+                document.getElementById('transcriptText').textContent = 'Тут з\'явиться розпізнаний текст...';
+                document.getElementById('transcriptText').classList.remove('streaming');
+            } else {
+                document.getElementById('manualTextInput').value = '';
+            }
+            accumulatedTranscript = '';
+            chart.clear();
+            updateStatus('', '');
+            document.getElementById('loading').classList.add('hidden');
+            clearErrors();
+        }
+
+        // Запуск при завантаженні сторінки
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

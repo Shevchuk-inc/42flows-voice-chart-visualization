@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тестування парсера даних</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .test-case {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-case h3 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .input {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+        .output {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #4caf50;
+        }
+        .error {
+            background: #ffebee;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #f44336;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin: 0;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        .success {
+            color: #4caf50;
+            font-weight: bold;
+        }
+        .fail {
+            color: #f44336;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Тестування парсера даних</h1>
+    
+    <div id="testResults"></div>
+    
+    <button onclick="runAllTests()">🚀 Запустити всі тести</button>
+    
+    <script>
+        // Копіюємо функцію парсингу з demo.html
+        function analyzeDataBasic(text) {
+            const yearData = {};
+            const monthData = {};
+            
+            const normalizedText = text.replace(/\s+/g, ' ').trim();
+            const lowerText = normalizedText.toLowerCase();
+            
+            const monthsUkr = {
+                'січень': 1, 'січня': 1, 'січні': 1,
+                'лютий': 2, 'лютого': 2, 'лютому': 2,
+                'березень': 3, 'березня': 3, 'березні': 3,
+                'квітень': 4, 'квітня': 4, 'квітні': 4,
+                'травень': 5, 'травня': 5, 'травні': 5,
+                'червень': 6, 'червня': 6, 'червні': 6,
+                'липень': 7, 'липня': 7, 'липні': 7,
+                'серпень': 8, 'серпня': 8, 'серпні': 8,
+                'вересень': 9, 'вересня': 9, 'вересні': 9,
+                'жовтень': 10, 'жовтня': 10, 'жовтні': 10,
+                'листопад': 11, 'листопада': 11, 'листопаді': 11,
+                'грудень': 12, 'грудня': 12, 'грудні': 12
+            };
+            
+            const monthNames = {
+                1: 'Січень',
+                2: 'Лютий',
+                3: 'Березень',
+                4: 'Квітень',
+                5: 'Травень',
+                6: 'Червень',
+                7: 'Липень',
+                8: 'Серпень',
+                9: 'Вересень',
+                10: 'Жовтень',
+                11: 'Листопад',
+                12: 'Грудень'
+            };
+            
+            function parseNumber(numStr) {
+                if (!numStr) return 0;
+                
+                let cleaned = numStr.replace(/\s+/g, '').replace(',', '.');
+                let multiplier = 1;
+                
+                if (/мільйон[іа]?/i.test(numStr)) {
+                    multiplier = 1000000;
+                    cleaned = cleaned.replace(/мільйон[іа]?/i, '');
+                } else if (/тис(?:яч[іа])?|тис\./i.test(numStr)) {
+                    multiplier = 1000;
+                    cleaned = cleaned.replace(/тис(?:яч[іа])?|тис\./i, '');
+                } else if (/млн/i.test(numStr)) {
+                    multiplier = 1000000;
+                    cleaned = cleaned.replace(/млн/i, '');
+                } else if (/млрд/i.test(numStr)) {
+                    multiplier = 1000000000;
+                    cleaned = cleaned.replace(/млрд/i, '');
+                }
+                
+                const num = parseFloat(cleaned) || 0;
+                return num * multiplier;
+            }
+            
+            const yearPattern = /(у|в|за)\s*(20\d{2}|\d{4})\s*(?:році|рік|року|р\.?)?\s*(?:було)?\s*(?:продано|прогнозується|прогноз|зафіксовано|становив|становить)?\s*(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|мільйон[іа]?))?(?:\s*(?:одиниць|грн|uah))?)|(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|мільйон[іа]?))?)\s*(?:за|у|в|на)\s*(20\d{2}|\d{4})\s*(?:рік|року|році)?|(20\d{2}|\d{4})\s*(?:рік|року|році|р\.?)?[:\s-]+(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|мільйон[іа]?))?)/gi;
+            
+            let match;
+            while ((match = yearPattern.exec(normalizedText)) !== null) {
+                let year, value;
+                
+                if (match[2] && match[3]) {
+                    year = match[2];
+                    value = parseNumber(match[3]);
+                } else if (match[4] && match[5]) {
+                    year = match[5];
+                    value = parseNumber(match[4]);
+                } else if (match[6] && match[7]) {
+                    year = match[6];
+                    value = parseNumber(match[7]);
+                }
+                
+                if (year && year.length === 4 && !isNaN(value) && value > 0) {
+                    if (!yearData[year]) {
+                        yearData[year] = 0;
+                    }
+                    yearData[year] += value;
+                }
+            }
+            
+            if (Object.keys(yearData).length > 0) {
+                const sorted = Object.entries(yearData).sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+                return {
+                    type: 'line',
+                    categories: sorted.map(([year]) => year),
+                    values: sorted.map(([, val]) => Math.round(val * 100) / 100),
+                    title: 'Дані за роками',
+                    metadata: { isTimeSeries: true, timeType: 'year' }
+                };
+            }
+            
+            const monthPattern = /(у|в)\s*(січні|січня|лютому|лютого|березні|березня|квітні|квітня|травні|травня|червні|червня|липні|липня|серпні|серпня|вересні|вересня|жовтні|жовтня|листопаді|листопада|грудні|грудня)\s*(?:продажі)?\s*(?:склали|було|зафіксовано)?\s*[-–—]*\s*(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд))?(?:\s*грн)?)/gi;
+            
+            while ((match = monthPattern.exec(normalizedText)) !== null) {
+                const monthStr = match[2];
+                const value = parseNumber(match[3]);
+                
+                if (monthStr) {
+                    const monthLower = monthStr.toLowerCase();
+                    const monthNum = monthsUkr[monthLower];
+                    
+                    if (monthNum && !isNaN(value) && value > 0) {
+                        const monthName = monthNames[monthNum];
+                        if (!monthData[monthName]) {
+                            monthData[monthName] = { num: monthNum, value: 0 };
+                        }
+                        monthData[monthName].value += value;
+                    }
+                }
+            }
+            
+            if (Object.keys(monthData).length > 0) {
+                const sorted = Object.entries(monthData).sort((a, b) => a[1].num - b[1].num);
+                return {
+                    type: 'line',
+                    categories: sorted.map(([name]) => name),
+                    values: sorted.map(([, data]) => Math.round(data.value * 100) / 100),
+                    title: 'Дані за місяцями',
+                    metadata: { isTimeSeries: true, timeType: 'month' }
+                };
+            }
+            
+            const categoryPattern = /([а-яА-ЯіІїЇєЄґҐa-zA-Z][а-яА-ЯіІїЇєЄґҐa-zA-Z\s]{1,30})\s*[:\-–—]\s*(\d+(?:[,.]\d+)?(?:\s*(?:тис(?:яч[іа])?|тис\.|млн|млрд|%))?)(?:\s*грн)?/g;
+            
+            const foundCategories = new Map();
+            let hasPercentages = false;
+            
+            while ((match = categoryPattern.exec(normalizedText)) !== null) {
+                let cat = match[1].trim().replace(/\s+/g, ' ');
+                const valStr = match[2];
+                const val = parseNumber(valStr);
+                
+                if (/%/.test(valStr)) {
+                    hasPercentages = true;
+                }
+                
+                if (/(19|20)\d{2}/.test(cat) || monthsUkr[cat.toLowerCase()]) {
+                    continue;
+                }
+                
+                cat = cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase();
+                
+                if (cat.length > 1 && !isNaN(val) && val > 0) {
+                    if (!foundCategories.has(cat)) {
+                        foundCategories.set(cat, 0);
+                    }
+                    foundCategories.set(cat, foundCategories.get(cat) + val);
+                }
+            }
+            
+            if (foundCategories.size > 0) {
+                const sortedCategories = Array.from(foundCategories.entries()).sort((a, b) => b[1] - a[1]);
+                const cats = sortedCategories.map(([cat]) => cat);
+                const vals = sortedCategories.map(([, val]) => Math.round(val * 100) / 100);
+                
+                const usePie = hasPercentages && cats.length === 3;
+                return {
+                    type: usePie ? 'pie' : 'bar',
+                    categories: cats,
+                    values: vals,
+                    title: 'Дані за категоріями',
+                    metadata: { isCategory: true, hasPercentages }
+                };
+            }
+            
+            const simpleNumbers = normalizedText.match(/\d+(?:[,.]\d+)?/g) || [];
+            if (simpleNumbers.length > 0) {
+                const numValues = simpleNumbers.map(n => parseNumber(n)).filter(v => v > 0);
+                
+                if (numValues.length > 0) {
+                    const cats = numValues.map((_, i) => `Елемент ${i + 1}`);
+                    return {
+                        type: numValues.length > 5 ? 'line' : 'bar',
+                        categories: cats,
+                        values: numValues.map(v => Math.round(v * 100) / 100),
+                        title: 'Числові дані',
+                        metadata: { isNumeric: true }
+                    };
+                }
+            }
+            
+            return {
+                type: 'bar',
+                categories: ['Немає даних'],
+                values: [0],
+                title: 'Дані не знайдено',
+                metadata: {}
+            };
+        }
+        
+        // Тестові випадки
+        const testCases = [
+            {
+                name: "Тест 1: Дані за роками",
+                input: "У 2023 році було продано 150 тисяч одиниць, а в 2024 році - 200 тисяч. За 2025 рік прогнозується 250 тисяч.",
+                expectedType: 'line',
+                expectedCategories: ['2023', '2024', '2025'],
+                expectedValues: [150000, 200000, 250000]
+            },
+            {
+                name: "Тест 2: Дані за місяцями",
+                input: "У січні продажі склали 100 тисяч грн, в лютому - 120 тисяч, у березні було 95 тисяч",
+                expectedType: 'line',
+                expectedCategories: ['Січень', 'Лютий', 'Березень'],
+                expectedValues: [100000, 120000, 95000]
+            },
+            {
+                name: "Тест 3: Категоріальні дані",
+                input: "Продажі: 500 тисяч, Маркетинг: 200 тисяч, Реклама: 150 тисяч, IT: 300 тисяч",
+                expectedType: 'bar',
+                expectedCategories: ['Продажі', 'It', 'Маркетинг', 'Реклама'],
+                expectedValues: [500000, 300000, 200000, 150000]
+            },
+            {
+                name: "Тест 4: Дані для кругової діаграми",
+                input: "Відділ продажів - 45%, відділ маркетингу - 30%, адміністрація - 25%",
+                expectedType: 'pie',
+                expectedValues: [45, 30, 25]
+            },
+            {
+                name: "Тест 5: Змішані формати чисел",
+                input: "За 2022 рік: 1,5 млн грн, 2023: 2.3 млн, у 2024 році було 3 мільйони",
+                expectedType: 'line',
+                expectedCategories: ['2022', '2023', '2024'],
+                expectedValues: [1500000, 2300000, 3000000]
+            },
+            {
+                name: "Тест 6: Прості числа",
+                input: "100, 200, 150, 300, 250",
+                expectedType: 'bar',
+                expectedValues: [100, 200, 150, 300, 250]
+            },
+            {
+                name: "Тест 7: Великі числа з множниками",
+                input: "Дохід за 2024 рік становив 5.5 млрд грн, витрати - 3.2 млрд",
+                expectedType: 'line',
+                expectedCategories: ['2024'],
+                expectedValues: [5500000000]
+            },
+            {
+                name: "Тест 8: Складні категорії",
+                input: "Департамент розвитку: 800 тисяч, Відділ кадрів: 350 тис., Юридичний відділ - 450000",
+                expectedType: 'bar',
+                expectedCategories: ['Департамент розвитку', 'Юридичний відділ', 'Відділ кадрів'],
+                expectedValues: [800000, 450000, 350000]
+            }
+        ];
+        
+        function runTest(testCase) {
+            try {
+                const result = analyzeDataBasic(testCase.input);
+                
+                let passed = true;
+                let errors = [];
+                
+                // Перевірка типу візуалізації
+                if (result.type !== testCase.expectedType) {
+                    passed = false;
+                    errors.push(`Тип: очікувався '${testCase.expectedType}', отримано '${result.type}'`);
+                }
+                
+                // Перевірка категорій (якщо вказано)
+                if (testCase.expectedCategories) {
+                    const categoriesMatch = JSON.stringify(result.categories) === JSON.stringify(testCase.expectedCategories);
+                    if (!categoriesMatch) {
+                        passed = false;
+                        errors.push(`Категорії не співпадають`);
+                    }
+                }
+                
+                // Перевірка значень (якщо вказано)
+                if (testCase.expectedValues) {
+                    const valuesMatch = JSON.stringify(result.values) === JSON.stringify(testCase.expectedValues);
+                    if (!valuesMatch) {
+                        passed = false;
+                        errors.push(`Значення не співпадають`);
+                    }
+                }
+                
+                return {
+                    passed,
+                    result,
+                    errors
+                };
+            } catch (error) {
+                return {
+                    passed: false,
+                    error: error.message,
+                    errors: [error.message]
+                };
+            }
+        }
+        
+        function displayTestResult(testCase, testResult) {
+            const container = document.getElementById('testResults');
+            
+            const testDiv = document.createElement('div');
+            testDiv.className = 'test-case';
+            
+            const status = testResult.passed ? 
+                '<span class="success">✅ ПРОЙДЕНО</span>' : 
+                '<span class="fail">❌ НЕ ПРОЙДЕНО</span>';
+            
+            let html = `
+                <h3>${testCase.name} ${status}</h3>
+                <div class="input">
+                    <strong>Вхідний текст:</strong>
+                    <pre>${testCase.input}</pre>
+                </div>
+            `;
+            
+            if (testResult.result) {
+                html += `
+                    <div class="output">
+                        <strong>Результат парсингу:</strong>
+                        <pre>${JSON.stringify(testResult.result, null, 2)}</pre>
+                    </div>
+                `;
+            }
+            
+            if (testResult.errors && testResult.errors.length > 0) {
+                html += `
+                    <div class="error">
+                        <strong>Помилки:</strong>
+                        <pre>${testResult.errors.join('\n')}</pre>
+                    </div>
+                `;
+            }
+            
+            testDiv.innerHTML = html;
+            container.appendChild(testDiv);
+        }
+        
+        function runAllTests() {
+            const container = document.getElementById('testResults');
+            container.innerHTML = '';
+            
+            let passedCount = 0;
+            let totalCount = testCases.length;
+            
+            testCases.forEach(testCase => {
+                const result = runTest(testCase);
+                displayTestResult(testCase, result);
+                if (result.passed) passedCount++;
+            });
+            
+            // Підсумок
+            const summary = document.createElement('div');
+            summary.className = 'test-case';
+            summary.style.background = passedCount === totalCount ? '#e8f5e9' : '#ffebee';
+            summary.innerHTML = `
+                <h2>📊 Підсумок тестування</h2>
+                <p style="font-size: 24px; margin: 20px 0;">
+                    Пройдено тестів: <strong>${passedCount} / ${totalCount}</strong>
+                </p>
+                <p style="font-size: 18px;">
+                    Успішність: <strong>${Math.round(passedCount / totalCount * 100)}%</strong>
+                </p>
+            `;
+            container.insertBefore(summary, container.firstChild);
+        }
+        
+        // Автоматично запускаємо тести при завантаженні
+        window.addEventListener('load', () => {
+            runAllTests();
+        });
+    </script>
+</body>
+</html>

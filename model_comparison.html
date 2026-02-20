@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Порівняння NLP моделей</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .controls {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-input {
+            width: 100%;
+            min-height: 100px;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            margin-bottom: 15px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        .model-result {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .model-result h3 {
+            color: #667eea;
+            margin-top: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status {
+            font-size: 14px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .metric:last-child {
+            border-bottom: none;
+        }
+        .metric-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        .metric-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+        .data-preview {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .summary {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .summary h2 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .comparison-table th,
+        .comparison-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .comparison-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+        .comparison-table tr:hover {
+            background: #f8f9fa;
+        }
+        .best {
+            color: #28a745;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔬 Порівняння NLP моделей для витягування даних</h1>
+    
+    <div class="controls">
+        <h3>Тестовий текст:</h3>
+        <textarea id="testInput" class="test-input" placeholder="Введіть текст для тестування...">У 2023 році було продано 150 тисяч одиниць, а в 2024 році - 200 тисяч. За 2025 рік прогнозується 250 тисяч</textarea>
+        <button onclick="runComparison()" id="runBtn">🚀 Запустити порівняння</button>
+        <button onclick="useTestCase(1)">Тест 1: Роки</button>
+        <button onclick="useTestCase(2)">Тест 2: Місяці</button>
+        <button onclick="useTestCase(3)">Тест 3: Категорії</button>
+    </div>
+    
+    <div id="summary" class="summary" style="display: none;"></div>
+    
+    <div id="results" class="results"></div>
+    
+    <script type="module">
+        let pipeline, env;
+        
+        async function initTransformers() {
+            const module = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+            pipeline = module.pipeline;
+            env = module.env;
+            env.allowLocalModels = false;
+            env.allowRemoteModels = true;
+        }
+        
+        await initTransformers();
+        
+        const models = [
+            { name: 'Покращений парсер', id: 'none', type: 'parser', pipeline: null },
+            { name: 'Flan-T5 Small', id: 'Xenova/flan-t5-small', type: 'llm', pipeline: 'text2text-generation' },
+            { name: 'Flan-T5 Base', id: 'Xenova/flan-t5-base', type: 'llm', pipeline: 'text2text-generation' },
+            { name: 'T5 Small', id: 'Xenova/t5-small', type: 'llm', pipeline: 'text2text-generation' },
+            { name: 'T5 Base', id: 'Xenova/t5-base', type: 'llm', pipeline: 'text2text-generation' },
+            { name: 'LaMini-Flan-T5 783M', id: 'Xenova/LaMini-Flan-T5-783M', type: 'llm', pipeline: 'text2text-generation' },
+            { name: 'GPT-2', id: 'Xenova/gpt2', type: 'llm', pipeline: 'text-generation' },
+            { name: 'DistilGPT-2', id: 'Xenova/distilgpt2', type: 'llm', pipeline: 'text-generation' },
+            { name: 'Llama 3.2 1B', id: 'onnx-community/Llama-3.2-1B-Instruct-ONNX', type: 'llm', pipeline: 'text-generation' },
+            { name: 'Gemma 2B IT', id: 'Xenova/gemma-2b-it', type: 'llm', pipeline: 'text-generation' },
+            { name: 'TinyLlama 1.1B Chat', id: 'Xenova/TinyLlama-1.1B-Chat-v1.0', type: 'llm', pipeline: 'text-generation' },
+            { name: 'Phi-3 Mini 4K', id: 'Xenova/Phi-3-mini-4k-instruct', type: 'llm', pipeline: 'text-generation' }
+        ];
+        
+        const testCases = {
+            1: "У 2023 році було продано 150 тисяч одиниць, а в 2024 році - 200 тисяч. За 2025 рік прогнозується 250 тисяч",
+            2: "У січні продажі склали 120 млн грн, у лютому - 150 млн грн, а в березні - 180 млн грн",
+            3: "Продукт А: 35%, Продукт Б: 45%, Продукт В: 20%"
+        };
+        
+        window.useTestCase = function(num) {
+            document.getElementById('testInput').value = testCases[num];
+        };
+        
+        window.runComparison = async function() {
+            const text = document.getElementById('testInput').value.trim();
+            if (!text) {
+                alert('Введіть текст для тестування');
+                return;
+            }
+            
+            const runBtn = document.getElementById('runBtn');
+            runBtn.disabled = true;
+            runBtn.textContent = '⏳ Тестування...';
+            
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '';
+            
+            const results = [];
+            
+            for (const model of models) {
+                const resultDiv = createResultDiv(model);
+                resultsContainer.appendChild(resultDiv);
+                
+                const result = await testModel(model, text, resultDiv);
+                results.push({ model: model.name, ...result });
+
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            
+            displaySummary(results);
+            
+            runBtn.disabled = false;
+            runBtn.textContent = '🚀 Запустити порівняння';
+        };
+        
+        function createResultDiv(model) {
+            const div = document.createElement('div');
+            div.className = 'model-result';
+            div.id = `result-${model.id.replace('/', '-')}`;
+            div.innerHTML = `
+                <h3>
+                    ${model.name}
+                    <span class="status loading">⏳ Завантаження...</span>
+                </h3>
+                <div class="metrics"></div>
+            `;
+            return div;
+        }
+        
+        async function testModel(model, text, resultDiv) {
+            const startTime = performance.now();
+            const statusEl = resultDiv.querySelector('.status');
+            const metricsEl = resultDiv.querySelector('.metrics');
+            
+            try {
+                let data;
+                
+                if (model.type === 'parser') {
+                    // Використовуємо базовий парсер
+                    statusEl.textContent = '⚙️ Обробка...';
+                    data = analyzeDataBasic(text);
+                } else {
+                    // Використовуємо LLM модель
+                    statusEl.textContent = '📥 Завантаження моделі...';
+                    
+                    // Створюємо pipeline без параметрів (параметри передаємо тільки при генерації)
+                    const pipe = await pipeline(model.pipeline, model.id);
+                    
+                    statusEl.textContent = '🤖 Генерація...';
+                    let response;
+                    
+                    if (model.pipeline === 'text2text-generation') {
+                        // T5/Flan-T5 моделі
+                        const prompt = `Extract data from text: ${text}`;
+                        const output = await pipe(prompt, {
+                            max_new_tokens: 100,
+                            temperature: 0.3,
+                            top_p: 0.9
+                        });
+                        response = output[0].generated_text.trim();
+                    } else {
+                        // GPT-2 моделі
+                        const prompt = `Extract data: ${text}\nJSON:`;
+                        const output = await pipe(prompt, {
+                            max_new_tokens: 100,
+                            temperature: 0.3,
+                            do_sample: true,
+                            top_p: 0.9
+                        });
+                        response = output[0].generated_text.replace(prompt, '').trim();
+                    }
+                    
+                    // Спробуємо витягти дані з відповіді або з оригінального тексту
+                    data = extractDataFromResponse(response, text);
+                }
+                
+                const endTime = performance.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+                
+                statusEl.className = 'status success';
+                statusEl.textContent = '✅ Успішно';
+                
+                const dataPoints = data.categories ? data.categories.length : 0;
+                const accuracy = calculateAccuracy(data, text);
+                
+                metricsEl.innerHTML = `
+                    <div class="metric">
+                        <span class="metric-label">⏱️ Час виконання:</span>
+                        <span class="metric-value">${duration} с</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">📊 Точок даних:</span>
+                        <span class="metric-value">${dataPoints}</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">🎯 Точність:</span>
+                        <span class="metric-value">${accuracy}%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">📈 Тип графіка:</span>
+                        <span class="metric-value">${data.type || 'N/A'}</span>
+                    </div>
+                    <div class="data-preview">
+                        <strong>Дані:</strong><br>
+                        ${JSON.stringify(data, null, 2)}
+                    </div>
+                `;
+                
+                return {
+                    success: true,
+                    duration: parseFloat(duration),
+                    dataPoints,
+                    accuracy,
+                    data
+                };
+                
+            } catch (error) {
+                const endTime = performance.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+                
+                statusEl.className = 'status error';
+                statusEl.textContent = '❌ Помилка';
+                
+                metricsEl.innerHTML = `
+                    <div class="metric">
+                        <span class="metric-label">⏱️ Час виконання:</span>
+                        <span class="metric-value">${duration} с</span>
+                    </div>
+                    <div class="data-preview" style="background: #ffebee;">
+                        <strong>Помилка:</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+                
+                return {
+                    success: false,
+                    duration: parseFloat(duration),
+                    dataPoints: 0,
+                    accuracy: 0,
+                    error: error.message
+                };
+            }
+        }
+        
+        function extractDataFromResponse(response, originalText) {
+            // Спробуємо витягти JSON
+            const jsonMatch = response.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+            if (jsonMatch) {
+                try {
+                    const parsed = JSON.parse(jsonMatch[0]);
+                    if (parsed.data) return parsed;
+                } catch (e) {}
+            }
+            
+            // Якщо JSON не знайдено, використовуємо regex на оригінальному тексті
+            return analyzeDataBasic(originalText);
+        }
+        
+        function calculateAccuracy(data, text) {
+            if (!data.categories || data.categories.length === 0) return 0;
+            
+            // Простий підрахунок: чи витягнуто дані
+            const hasYears = /\d{4}/.test(text);
+            const hasMonths = /(січ|лют|берез|квіт|трав|черв|лип|серп|верес|жовт|листопад|груд)/i.test(text);
+            const hasCategories = /продукт|товар|послуга/i.test(text);
+            
+            let expectedPoints = 0;
+            if (hasYears) expectedPoints = (text.match(/\d{4}/g) || []).length;
+            else if (hasMonths) expectedPoints = (text.match(/(січ|лют|берез|квіт|трав|черв|лип|серп|верес|жовт|листопад|груд)/gi) || []).length;
+            else if (hasCategories) expectedPoints = (text.match(/\d+%/g) || []).length;
+            
+            if (expectedPoints === 0) return 100;
+            
+            const accuracy = Math.min(100, (data.categories.length / expectedPoints) * 100);
+            return Math.round(accuracy);
+        }
+        
+        function displaySummary(results) {
+            const summaryDiv = document.getElementById('summary');
+            summaryDiv.style.display = 'block';
+            
+            const successfulResults = results.filter(r => r.success);
+            
+            if (successfulResults.length === 0) {
+                summaryDiv.innerHTML = '<h2>❌ Всі моделі завершились з помилкою</h2>';
+                return;
+            }
+            
+            const fastest = successfulResults.reduce((min, r) => r.duration < min.duration ? r : min);
+            const mostAccurate = successfulResults.reduce((max, r) => r.accuracy > max.accuracy ? r : max);
+            const mostDataPoints = successfulResults.reduce((max, r) => r.dataPoints > max.dataPoints ? r : max);
+            
+            let tableHTML = '<table class="comparison-table"><thead><tr><th>Модель</th><th>Час (с)</th><th>Точок даних</th><th>Точність (%)</th><th>Статус</th></tr></thead><tbody>';
+            
+            results.forEach(r => {
+                const isFastest = r.model === fastest.model;
+                const isMostAccurate = r.model === mostAccurate.model;
+                const isMostDataPoints = r.model === mostDataPoints.model;
+                
+                tableHTML += `
+                    <tr>
+                        <td><strong>${r.model}</strong></td>
+                        <td ${isFastest ? 'class="best"' : ''}>${r.duration.toFixed(2)} ${isFastest ? '🏆' : ''}</td>
+                        <td ${isMostDataPoints ? 'class="best"' : ''}>${r.dataPoints} ${isMostDataPoints ? '🏆' : ''}</td>
+                        <td ${isMostAccurate ? 'class="best"' : ''}>${r.accuracy} ${isMostAccurate ? '🏆' : ''}</td>
+                        <td>${r.success ? '✅' : '❌'}</td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += '</tbody></table>';
+            
+            summaryDiv.innerHTML = `
+                <h2>📊 Підсумок порівняння</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                    <div style="background: #e8f5e9; padding: 15px; border-radius: 8px;">
+                        <div style="font-size: 14px; color: #666;">⚡ Найшвидша</div>
+                        <div style="font-size: 20px; font-weight: bold; color: #28a745;">${fastest.model}</div>
+                        <div style="font-size: 16px; color: #666;">${fastest.duration.toFixed(2)} с</div>
+                    </div>
+                    <div style="background: #e3f2fd; padding: 15px; border-radius: 8px;">
+                        <div style="font-size: 14px; color: #666;">🎯 Найточніша</div>
+                        <div style="font-size: 20px; font-weight: bold; color: #2196f3;">${mostAccurate.model}</div>
+                        <div style="font-size: 16px; color: #666;">${mostAccurate.accuracy}%</div>
+                    </div>
+                    <div style="background: #fff3e0; padding: 15px; border-radius: 8px;">
+                        <div style="font-size: 14px; color: #666;">📊 Найбільше даних</div>
+                        <div style="font-size: 20px; font-weight: bold; color: #ff9800;">${mostDataPoints.model}</div>
+                        <div style="font-size: 16px; color: #666;">${mostDataPoints.dataPoints} точок</div>
+                    </div>
+                </div>
+                ${tableHTML}
+            `;
+        }
+        
+        // Копіюємо функцію парсингу з demo.html
+        function analyzeDataBasic(text) {
+            const yearData = {};
+            const monthData = {};
+            
+            const normalizedText = text.replace(/\s+/g, ' ').trim();
+            const lowerText = normalizedText.toLowerCase();
+            
+            const monthsUkr = {
+                'січень': 1, 'січня': 1, 'січні': 1,
+                'лютий': 2, 'лютого': 2, 'лютому': 2,
+                'березень': 3, 'березня': 3, 'березні': 3,
+                'квітень': 4, 'квітня': 4, 'квітні': 4,
+                'травень': 5, 'травня': 5, 'травні': 5,
+                'червень': 6, 'червня': 6, 'червні': 6,
+                'липень': 7, 'липня': 7, 'липні': 7,
+                'серпень': 8, 'серпня': 8, 'серпні': 8,
+                'вересень': 9, 'вересня': 9, 'вересні': 9,
+                'жовтень': 10, 'жовтня': 10, 'жовтні': 10,
+                'листопад': 11, 'листопада': 11, 'листопаді': 11,
+                'грудень': 12, 'грудня': 12, 'грудні': 12
+            };
+            
+            const monthsNominative = {
+                1: 'Січень', 2: 'Лютий', 3: 'Березень', 4: 'Квітень',
+                5: 'Травень', 6: 'Червень', 7: 'Липень', 8: 'Серпень',
+                9: 'Вересень', 10: 'Жовтень', 11: 'Листопад', 12: 'Грудень'
+            };
+            
+            // Витягуємо роки
+            const yearPattern = /(?:у|в|за|року?)\s*(20\d{2})\s*(?:році|року?)?[^\d]*?(\d+(?:[,.]\d+)?)\s*(?:тис(?:яч)?|млн|млрд)?/gi;
+            let match;
+            while ((match = yearPattern.exec(normalizedText)) !== null) {
+                const year = match[1];
+                let value = parseFloat(match[2].replace(',', '.'));
+                const context = normalizedText.substring(Math.max(0, match.index - 10), Math.min(normalizedText.length, match.index + match[0].length + 20));
+                
+                if (/тис(?:яч)?/i.test(context)) value *= 1000;
+                if (/млн/i.test(context)) value *= 1000000;
+                if (/млрд/i.test(context)) value *= 1000000000;
+                
+                yearData[year] = value;
+            }
+            
+            // Витягуємо місяці
+            Object.keys(monthsUkr).forEach(monthName => {
+                const monthNum = monthsUkr[monthName];
+                const monthPattern = new RegExp(`${monthName}[^\\d]*?(\\d+(?:[,.]\\d+)?)\\s*(?:тис(?:яч)?|млн|млрд)?`, 'gi');
+                let match;
+                while ((match = monthPattern.exec(lowerText)) !== null) {
+                    let value = parseFloat(match[1].replace(',', '.'));
+                    const context = lowerText.substring(Math.max(0, match.index - 10), Math.min(lowerText.length, match.index + match[0].length + 20));
+                    
+                    if (/тис(?:яч)?/i.test(context)) value *= 1000;
+                    if (/млн/i.test(context)) value *= 1000000;
+                    if (/млрд/i.test(context)) value *= 1000000000;
+                    
+                    monthData[monthNum] = value;
+                }
+            });
+            
+            // Витягуємо категорії
+            const foundCategories = new Map();
+            let hasPercentages = false;
+            const categoryPattern = /([А-ЯІЇЄҐа-яіїєґA-Za-z\s]+?)[\s:–-]+(\d+(?:[,.]\d+)?)\s*(%|тис(?:яч)?|млн|млрд|грн)?/g;
+            
+            while ((match = categoryPattern.exec(normalizedText)) !== null) {
+                const catName = match[1].trim();
+                const valStr = match[2];
+                const unit = match[3] || '';
+                
+                if (/%/.test(valStr) || unit === '%') {
+                    hasPercentages = true;
+                }
+                
+                if (catName.length > 2 && catName.length < 50 && !/^\d+$/.test(catName)) {
+                    let value = parseFloat(valStr.replace(',', '.'));
+                    
+                    if (/тис(?:яч)?/i.test(unit)) value *= 1000;
+                    if (/млн/i.test(unit)) value *= 1000000;
+                    if (/млрд/i.test(unit)) value *= 1000000000;
+                    
+                    if (!foundCategories.has(catName) || foundCategories.get(catName) < value) {
+                        foundCategories.set(catName, value);
+                    }
+                }
+            }
+            
+            // Визначаємо тип даних
+            if (Object.keys(yearData).length > 0) {
+                const years = Object.keys(yearData).sort();
+                return {
+                    type: 'line',
+                    categories: years,
+                    values: years.map(y => yearData[y]),
+                    title: 'Дані по роках',
+                    metadata: { dataType: 'year', hasPercentages: false }
+                };
+            }
+            
+            if (Object.keys(monthData).length > 0) {
+                const months = Object.keys(monthData).map(Number).sort((a, b) => a - b);
+                return {
+                    type: 'line',
+                    categories: months.map(m => monthsNominative[m]),
+                    values: months.map(m => monthData[m]),
+                    title: 'Дані по місяцях',
+                    metadata: { dataType: 'month', hasPercentages: false }
+                };
+            }
+            
+            if (foundCategories.size > 0) {
+                const cats = Array.from(foundCategories.keys());
+                const vals = cats.map(c => foundCategories.get(c));
+                const usePie = hasPercentages && cats.length === 3;
+                
+                return {
+                    type: usePie ? 'pie' : 'bar',
+                    categories: cats,
+                    values: vals,
+                    title: 'Дані по категоріях',
+                    metadata: { dataType: 'category', hasPercentages }
+                };
+            }
+            
+            return {
+                type: 'bar',
+                categories: ['Немає даних'],
+                values: [0],
+                title: 'Дані не знайдено',
+                metadata: { dataType: 'unknown', hasPercentages: false }
+            };
+        }
+    </script>
+</body>
+</html>

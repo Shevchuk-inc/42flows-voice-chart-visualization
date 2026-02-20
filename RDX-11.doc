@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>[#RDX-11] Web local AI - transformersjs</title>
+    <meta http-equiv="Content-Type" Content="application/vnd.ms-word; charset=UTF-8">
+        <style type="text/css">
+
+.tableBorder, .grid
+{
+    background-color: #fff;
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tableBorder td, .grid td
+{
+    vertical-align: top;
+    padding: 2px;
+    border: 1px solid #ccc;
+}
+
+.noPadding
+{
+    padding: 0 !important;
+}
+
+h3 .subText
+{
+    font-size: 60%;
+    font-weight: normal;
+}
+
+.tabLabel
+{
+    font-weight: bold;
+    border: 1px solid #ccc;
+    border-bottom:none;
+    padding: 2px;
+    display: inline;
+}
+
+td.blank
+{
+    padding: 0;
+    margin: 0;
+}
+
+.blank td
+{
+    border: none;
+}
+
+#descriptionArea
+{
+    margin: 0;
+    padding: 2px;
+    border: 1px solid #ccc;
+}
+
+hr
+{
+    border-top:1px solid #aaa;
+}
+
+hr.fullcontent
+{
+  height: 15px;
+  padding: 10px 0;
+  background: #fff url('https://chatbots-studio.atlassian.net/images/icons/hr.gif') no-repeat scroll center;
+}
+
+</style>
+
+</head>
+<body>
+
+<table class="tableBorder" cellpadding="0" cellspacing="0" border="0" width="100%">
+    <tr>
+        <td bgcolor="#f0f0f0" width="100%" colspan="2" valign="top">
+                            <h3 class="formtitle">
+                        [RDX-11]&nbsp;<a href="https://chatbots-studio.atlassian.net/browse/RDX-11">Web local AI - transformersjs</a>
+            <span class="subText">
+               Created: 25/лист./25                   &nbsp;Updated: 03/груд./25
+
+                                            </span>
+            </h3>
+        </td>
+    </tr>
+    <tr>
+        <td width="20%"><b>Status:</b></td>
+        <td width="80%">To Do</td>
+    </tr>
+    <tr>
+        <td width="20%"><b>Project:</b></td>
+        <td width="80%"><a href="https://chatbots-studio.atlassian.net/secure/BrowseProject.jspa?id=10678">Research &amp; Develop</a></td>
+    </tr>
+
+        <tr>
+            <td><b>Components:</b></td>
+            <td>
+                            None
+                </td>
+    </tr>
+    
+
+        <tr>
+            <td><b>Affects versions:</b></td>
+            <td>
+                            None
+                </td>
+    </tr>
+    
+
+        <tr>
+            <td><b>Fix versions:</b></td>
+            <td>
+                            None
+                </td>
+    </tr>
+    
+    
+    </table>
+
+<br />
+<table class="grid" cellpadding="0" cellspacing="0" border="0" width="100%">
+    <tr>
+        <td bgcolor="#f0f0f0" valign="top" width="20%">
+            <b>Type:</b>
+        </td>
+        <td bgcolor="#ffffff" valign="top"  width="30%" >
+            Task
+        </td>
+
+                    <td bgcolor="#f0f0f0">
+                <b>Priority:</b>
+            </td>
+            <td bgcolor="#ffffff" valign="top" nowrap>
+                Medium
+            </td>
+            </tr>
+    <tr>
+                        <td bgcolor="#f0f0f0" valign="top" width="20%">
+                <b>Reporter:</b>
+            </td>
+            <td bgcolor="#ffffff" valign="top"  width="30%" >
+                                        
+                
+        
+            <a class="user-hover" rel="59fc9543cef8b376bbc88138"
+                id="word_reporter_59fc9543cef8b376bbc88138"
+                href="https://chatbots-studio.atlassian.net/secure/ViewProfile.jspa?accountId=59fc9543cef8b376bbc88138">
+                    Popov Maksym
+                </a>
+
+                            </td>
+        
+                    <td bgcolor="#f0f0f0" width="20%">
+                <b>Assignee:</b>
+            </td>
+            <td bgcolor="#ffffff" valign="top" nowrap  width="30%" >
+                                    Unassigned
+                            </td>
+            </tr>
+    	<tr>
+		<td bgcolor="#f0f0f0" width="20%">
+			<b>Resolution:</b>
+		</td>
+		<td bgcolor="#ffffff" valign="top" width="30%" nowrap>
+            				Unresolved
+                    </td>
+                    <td bgcolor="#f0f0f0" width="20%">
+                <b>Votes:</b>
+            </td>
+            <td bgcolor="#ffffff" valign="top" width="30%" nowrap>
+                0
+            </td>
+        
+    </tr>
+    
+        <tr>
+        <td bgcolor="#f0f0f0" width="20%">
+            <b>Labels:</b>
+        </td>
+        <td id="labels-55558-value" class="value" bgcolor="#ffffff" valign="top" colspan="3" nowrap>
+                            None
+                    </td>
+    </tr>
+    
+    	<tr>
+        		<td bgcolor="#f0f0f0" width="20%"><b>Remaining Estimate:</b></td>
+        <td bgcolor="#ffffff" valign="top" nowrap width="80%" colspan="3">
+                            0 minutes
+            		</td>
+    </tr>
+    <tr>
+                <td bgcolor="#f0f0f0" width="20%"><b>Time Spent:</b></td>
+		<td bgcolor="#ffffff" valign="top" nowrap width="80%" colspan="3">
+                            1 hour
+            		</td>
+	</tr>
+    <tr>
+                <td bgcolor="#f0f0f0" width="20%"><b>Original estimate:</b></td>
+		<td bgcolor="#ffffff" valign="top" nowrap width="80%" colspan="3">
+                            Not Specified
+            		</td>
+    </tr>
+    
+    </table>
+
+
+
+    <br />
+
+    	<table class="grid" cellpadding="0" cellspacing="0" border="0" width="100%">
+            
+
+                <tr>
+            <td bgcolor="#f0f0f0" width=20% valign=top>
+                <b>Attachments:</b>
+            </td>
+            <td bgcolor="#ffffff" valign="top">
+                                    <img src="https://chatbots-studio.atlassian.net/images/icons/attach/file.gif" height="16" width="16" border="0" alt="File">
+                    echarts-visualizations.js &nbsp;&nbsp;&nbsp;
+                                    <img src="https://chatbots-studio.atlassian.net/images/icons/attach/file.gif" height="16" width="16" border="0" alt="File">
+                    README.md &nbsp;&nbsp;&nbsp;
+                                    <img src="https://chatbots-studio.atlassian.net/images/icons/attach/html.gif" height="16" width="16" border="0" alt="HTML File">
+                    demo.html &nbsp;&nbsp;&nbsp;
+                            </td>
+        </tr>
+        
+    
+
+
+    
+                        <tr>
+                <td bgcolor="#f0f0f0" width="20%" valign="top"><b>Sprint:</b></td>
+                <td id="customfield_10010-55558-value" class="value" bgcolor="#ffffff" width="80%">RDX Sprint 1</td>
+            </tr>
+                                <tr>
+                <td bgcolor="#f0f0f0" width="20%" valign="top"><b>Rank:</b></td>
+                <td id="customfield_10011-55558-value" class="value" bgcolor="#ffffff" width="80%">      1|i01ynq:
+  </td>
+            </tr>
+            </table>
+
+    <br/>
+
+    <table cellpadding="2" cellspacing="0" border="0" width="100%" align="center">
+    <tr>
+        <td bgcolor="#bbbbbb" width="1%" nowrap align="center">
+            &nbsp;<font color="#ffffff"><b>Description</b></font>&nbsp;
+        </td>
+        <td>&nbsp;</td>
+    </tr>
+    </table>
+
+    <table cellpadding="0" cellspacing="0" border="0" width="100%">
+    <tr>
+        <td id="descriptionArea">
+            <ol>
+	<li>Генерувати на основі введеного тексту, або надиктувавши текст голосом</li>
+	<li>на основі цього тексту структурувати його в JSON</li>
+	<li>по структурі і значенням визначити з переліка можливих діаграм яка краще всьго буде візуалізувати ці дані</li>
+	<li>Все повинно працювати локально в браузері. Демо версія на GPT2 додається. Працює якщо ввести кот - 9, собака - 10, щури - 20, або роки і цифри в грн</li>
+</ol>
+
+
+
+
+<p>LLama для браузера завелика, 1 гіг, але все одном спробував замість GPT2</p>
+
+<p><a href="https://huggingface.co/spaces/webml-community/llama-3.2-webgpu/blob/main/README.md" class="external-link" rel="nofollow noreferrer">https://huggingface.co/spaces/webml-community/llama-3.2-webgpu/blob/main/README.md</a></p>
+
+<p>Але головне спробувати Gemma3<br/>
+Пошукати на haggingFace або в інете.</p>
+
+<p>Зробив демо HTML щоб показати що хочу отримати.</p>
+
+<p>Графікі щоб могло генерувати будь який з цих і само обирати який краще</p>
+
+<p><a href="https://echarts.apache.org/" title="smart-link" class="external-link" rel="nofollow noreferrer">https://echarts.apache.org/</a> </p>
+
+<p>Тут на відео показують що точно повинен голос як мінімум англійською працювати</p>
+
+
+
+<p><a href="https://youtu.be/gJMiWw_5-us?si=wl4zeUP9quND7V_e" title="smart-embed" class="external-link" rel="nofollow noreferrer">https://youtu.be/gJMiWw_5-us?si=wl4zeUP9quND7V_e</a></p>
+            <br/>
+        </td>
+    </tr>
+    </table>
+
+Generated at Wed Dec 03 11:21:18 UTC 2025 by Popov Maksym using Jira 1001.0.0-SNAPSHOT#100290-rev:bfd7716584ccd955a44e61065accb02bc85616bf.
+
+</body>
+</html>
